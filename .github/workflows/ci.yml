@@ -13,7 +13,7 @@ name: ci
 #
 # runs-on: self-hosted — this bundle's prod target eagerly resolves prod credentials during
 # `bundle validate` (proven: it round-trips SCIM), and the workspace enforces IP access lists that
-# block hosted runners. The app repo keeps its own `cerc-mac` runner for exactly this.
+# block hosted runners. The app repo keeps its own `self-hosted-mac` runner for exactly this.
 on:
   pull_request:
     types: [opened, synchronize, reopened]

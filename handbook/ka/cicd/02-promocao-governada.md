@@ -18,7 +18,7 @@ produção, com revisão automática, checagens determinísticas e segregação 
 5. **Merge + gate do Steward** — após o merge, o deploy pausa em um gate de Environment do GitHub
    que exige a aprovação de um Steward distinto do solicitante (segregação de funções).
 6. **Deploy** — o service principal aplica o bundle, converge apenas o Público `CAN_RUN`, preserva
-   ACLs elevadas e verifica o estado final. Acesso aos dados segue o processo Terraform da CERC.
+   ACLs elevadas e verifica o estado final. Acesso aos dados segue o processo Terraform da organização.
 
 ## Segregação de funções (SoD)
 

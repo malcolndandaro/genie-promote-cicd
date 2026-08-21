@@ -56,7 +56,7 @@ Duas descobertas ao vivo, em painéis reais de dev, forçaram esse desenho:
 
 - Um link markdown fez a gramática de referência de 3 partes casar **`en.wikipedia.org`** e reportar
   o catálogo `en` como estrangeiro → **BLOCKER falso** num painel perfeitamente válido.
-- O caso inverso: um heading `# cerc_mlops_dev_catalog.inference.inference_scores Monitoring` — uma
+- O caso inverso: um heading `# prod_vendas.inference.inference_scores Monitoring` — uma
   referência de catálogo dev legítima, em **prosa**.
 
 A assimetria é a decisão: **SQL bloqueia, prosa avisa**. Nenhuma query roda de um widget de texto,

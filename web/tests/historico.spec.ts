@@ -12,22 +12,22 @@ const review = {
   timeline: [{ key: 'review', label: 'Revisão', status: 'pass' }],
 };
 const mine = [
-  { id: 'p-mine', resource_id: 'sp1', resource_kind: 'genie_space', resource_title: 'Recebíveis',
-    requester_email: 'ana@databricks.com', pr_number: 6, pr_url: 'https://gh/pr/6',
+  { id: 'p-mine', resource_id: 'sp1', resource_kind: 'genie_space', resource_title: 'Vendas',
+    requester_email: 'ana@example.com', pr_number: 6, pr_url: 'https://gh/pr/6',
     current_phase: 'open', terminal: false,
     created_at: '2026-06-26T10:00:00Z', updated_at: '2026-06-26T10:05:00Z' },
 ];
 const all = [
   ...mine,
-  { id: 'p-bob', resource_id: 'sp2', resource_kind: 'genie_space', resource_title: 'Cedentes',
-    requester_email: 'bob@databricks.com', pr_number: 7, pr_url: 'https://gh/pr/7',
+  { id: 'p-bob', resource_id: 'sp2', resource_kind: 'genie_space', resource_title: 'Clientes',
+    requester_email: 'bob@example.com', pr_number: 7, pr_url: 'https://gh/pr/7',
     current_phase: 'deployed', terminal: true,
     created_at: '2026-06-25T10:00:00Z', updated_at: '2026-06-25T10:05:00Z' },
 ];
 
 function routes(page, { isAdmin }: { isAdmin: boolean }) {
   page.route('**/api/whoami', (r) =>
-    r.fulfill({ json: { email: 'ana@databricks.com', steward: 'pedro@databricks.com', is_admin: isAdmin } }));
+    r.fulfill({ json: { email: 'ana@example.com', steward: 'pedro@example.com', is_admin: isAdmin } }));
   page.route('**/api/resources', (r) => r.fulfill({ json: { resources: [] } }));
   page.route('**/api/promotions?scope=mine', (r) => r.fulfill({ json: { promotions: mine } }));
   page.route('**/api/promotions?scope=all', (r) => r.fulfill({ json: { promotions: all } }));
@@ -45,12 +45,12 @@ test('a non-admin sees only their promotions; expanding a row and opening it sho
   await page.goto('/');
   await page.getByRole('link', { name: 'Meus espaços' }).click();
 
-  await expect(page.getByText('Recebíveis')).toBeVisible();
-  await expect(page.getByText('Cedentes')).toHaveCount(0); // scope=mine only
+  await expect(page.getByText('Vendas')).toBeVisible();
+  await expect(page.getByText('Clientes')).toHaveCount(0); // scope=mine only
   await expect(page.getByRole('group', { name: 'Escopo do histórico' }).getByRole('button', { name: 'Todas' })).toHaveCount(0); // no scope toggle for a non-admin
 
   await page.getByRole('button', { name: /Expandir histórico de/ }).click();
-  await page.getByRole('button', { name: 'Abrir promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Abrir promoção: Vendas' }).click();
   // The exact STORED snapshot fills the contextual right panel — no route change and no re-run.
   await expect(page).toHaveURL(/#\/espacos$/);
   const panel = page.locator('.working-panel');
@@ -63,7 +63,7 @@ test('clicking a Space card opens its most recent run in the right panel', async
   routes(page, { isAdmin: false });
   await page.goto('/#/espacos');
 
-  await page.getByRole('button', { name: 'Abrir promoção mais recente: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Abrir promoção mais recente: Vendas' }).click();
 
   await expect(page).toHaveURL(/#\/espacos$/);
   const panel = page.locator('.working-panel');
@@ -79,8 +79,8 @@ test('an admin gets the scope toggle and can list all promotions, grouped by spa
   await expect(page.getByRole('button', { name: 'Todas' })).toBeVisible();
   await page.getByRole('button', { name: 'Todas' }).click();
   // The cross-user view groups another author's promotion under its OWN space row too.
-  await expect(page.getByText('Cedentes')).toBeVisible();
-  await expect(page.getByText('Recebíveis')).toBeVisible();
+  await expect(page.getByText('Clientes')).toBeVisible();
+  await expect(page.getByText('Vendas')).toBeVisible();
 });
 
 test('the open promotion on a space is visible on its row before expanding (D7)', async ({ page }) => {
@@ -90,7 +90,7 @@ test('the open promotion on a space is visible on its row before expanding (D7)'
 
   // The resumed run's live phase (not its older list snapshot) is visible on the collapsed row.
   await expect(page.getByLabel('Spaces disponíveis').getByText('Checagens em execução')).toBeVisible();
-  await expect(page.getByText('— ana@databricks.com')).toBeVisible();
+  await expect(page.getByText('— ana@example.com')).toBeVisible();
 });
 
 test('a stale merged summary is reconciled to the live deployed status before the Space is clicked', async ({ page }) => {
@@ -107,7 +107,7 @@ test('a stale merged summary is reconciled to the live deployed status before th
   const statusGate = new Promise<void>((resolve) => { releaseStatus = resolve; });
   const statusStarted = new Promise<void>((resolve) => { markStatusStarted = resolve; });
   await page.route('**/api/whoami', (r) =>
-    r.fulfill({ json: { email: 'ana@databricks.com', steward: 'pedro@databricks.com', is_admin: false } }));
+    r.fulfill({ json: { email: 'ana@example.com', steward: 'pedro@example.com', is_admin: false } }));
   await page.route('**/api/resources', (r) => r.fulfill({ json: { resources: [] } }));
   await page.route('**/api/promotions?scope=mine', (r) => r.fulfill({ json: { promotions: [stale] } }));
   await page.route('**/api/promotions/p-stale', (r) => r.fulfill({ json: {
@@ -156,7 +156,7 @@ test('expanding support details shows progress while GitHub evidence is loading'
   const evidenceStarted = new Promise<void>((resolve) => { markEvidenceStarted = resolve; });
   let coreStatusReads = 0;
   await page.route('**/api/whoami', (r) =>
-    r.fulfill({ json: { email: 'ana@databricks.com', steward: 'pedro@databricks.com', is_admin: false } }));
+    r.fulfill({ json: { email: 'ana@example.com', steward: 'pedro@example.com', is_admin: false } }));
   await page.route('**/api/resources', (r) => r.fulfill({ json: { resources: [] } }));
   await page.route('**/api/promotions?scope=mine', (r) => r.fulfill({ json: { promotions: [stale] } }));
   await page.route('**/api/promotions/p-loading', (r) => r.fulfill({ json: {

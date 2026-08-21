@@ -45,7 +45,7 @@ describe('buildPromotionSteps — G8 checks_detail', () => {
   it('escalates the checks step to fail and attaches checks_detail on a live GitHub failure', () => {
     const detail = [
       { name: 'AUDIENCE-01', conclusion: 'failure',
-        summary: "'users' não tem SELECT em prod_recebiveis.diamond.dim_arranjo",
+        summary: "'users' não tem SELECT em prod_vendas.diamond.dim_produto",
         details_url: 'https://github.com/o/r/pull/1/checks' },
     ];
     const steps = buildPromotionSteps(

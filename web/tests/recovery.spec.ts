@@ -8,8 +8,8 @@ const review = {
     {
       rule_id: 'AUDIENCE-01',
       severity: 'BLOCKER',
-      message: 'Grupo consumidor sem SELECT em prod_recebiveis.diamond.fato_recebiveis.',
-      citation: 'CERC › Público do Space › AUDIENCE-01',
+      message: 'Grupo consumidor sem SELECT em prod_vendas.diamond.fato_vendas.',
+      citation: 'Governança de Acesso › Público do Space › AUDIENCE-01',
       suggestion: 'Conceder SELECT ao grupo consumidor.',
     },
   ],
@@ -23,13 +23,13 @@ const review = {
   ],
 };
 
-const PR = { number: 42, url: 'https://github.com/malcolndandaro/genie-promote-cicd/pull/42' };
+const PR = { number: 42, url: 'https://github.com/example-org/genie-promote-cicd/pull/42' };
 const summary = {
   id: 'promo-1',
   resource_id: 'sp1',
   resource_kind: 'genie_space',
-  resource_title: 'Recebíveis',
-  requester_email: 'ana@databricks.com',
+  resource_title: 'Vendas',
+  requester_email: 'ana@example.com',
   pr_number: PR.number,
   pr_url: PR.url,
   current_phase: 'open',
@@ -40,10 +40,10 @@ const summary = {
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/whoami', (route) =>
-    route.fulfill({ json: { email: 'ana@databricks.com', steward: 'pedro@databricks.com' } }),
+    route.fulfill({ json: { email: 'ana@example.com', steward: 'pedro@example.com' } }),
   );
   await page.route('**/api/resources', (route) =>
-    route.fulfill({ json: { resources: [{ id: 'sp1', title: 'Recebíveis', kind: 'genie_space', env: 'dev' }] } }),
+    route.fulfill({ json: { resources: [{ id: 'sp1', title: 'Vendas', kind: 'genie_space', env: 'dev' }] } }),
   );
   await page.route(`**/api/promote/${PR.number}/status`, (route) =>
     route.fulfill({
@@ -70,11 +70,11 @@ test('recovers the stored promotion on load WITHOUT re-running the reviewer', as
 
   const audit = [
     { seq: 1, event_type: 'requested', occurred_at: '2026-06-26T10:00:00Z',
-      actor_github_login: null, actor_app_email: 'ana@databricks.com', github_event_at: null, detail: null },
+      actor_github_login: null, actor_app_email: 'ana@example.com', github_event_at: null, detail: null },
     { seq: 2, event_type: 'pr_opened', occurred_at: '2026-06-26T10:00:05Z',
       actor_github_login: null, actor_app_email: null, github_event_at: null, detail: null },
     { seq: 3, event_type: 'merged', occurred_at: '2026-06-26T10:05:00Z',
-      actor_github_login: 'PSPedro176', actor_app_email: null, github_event_at: '2026-06-26T10:05:00Z', detail: null },
+      actor_github_login: 'octocat', actor_app_email: null, github_event_at: '2026-06-26T10:05:00Z', detail: null },
   ];
   await page.route('**/api/promotions?scope=mine', (route) =>
     route.fulfill({ json: { promotions: [summary] } }),
@@ -100,7 +100,7 @@ test('recovers the stored promotion on load WITHOUT re-running the reviewer', as
   await expect(page.getByText('Trilha de auditoria')).toBeVisible();
   const trail = page.locator('.audit');
   await expect(trail.getByText('Merge para main', { exact: true })).toBeVisible();
-  await expect(trail.getByText('PSPedro176')).toBeVisible(); // authoritative GitHub identity
+  await expect(trail.getByText('octocat')).toBeVisible(); // authoritative GitHub identity
 
   // The clincher: the reviewer was never re-run.
   expect(promoteCalled).toBe(false);
@@ -113,5 +113,5 @@ test('no stored promotions -> normal selection flow (no recovery)', async ({ pag
   await page.goto('/#/espacos');
   // Nothing recovered: the empty review area, the space card is ready to drive a fresh request.
   await expect(page.getByText('Rascunho pronto:')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Preparar promoção: Recebíveis' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Preparar promoção: Vendas' })).toBeVisible();
 });

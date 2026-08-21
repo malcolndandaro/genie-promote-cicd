@@ -1,6 +1,6 @@
 """Pure cores for the Genie Reviewer (S5) — no I/O, fully unit-testable.
 
-Mirrors bimbo_demo's review_core but reviews a Genie `serialized_space` (not a code
+Mirrors reference_pipeline's review_core but reviews a Genie `serialized_space` (not a code
 diff) against the Genie Promotion Handbook, and speaks Portuguese. The agent shell
 (agent.py) and the CI shell wire these together; the LLM call lives in the shell.
 

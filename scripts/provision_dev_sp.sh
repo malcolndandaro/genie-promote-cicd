@@ -3,7 +3,7 @@
 # (A2, per SP2's dev-wipe blast-radius finding). Unlike provision_ci.sh (a mostly one-time CI SP
 # bootstrap), this script is meant to be RE-RUN — on first setup AND after every dev workspace
 # wipe/redeploy — because SP2 found that workspace-LOCAL state (workspace access assignment,
-# warehouse/Genie permissions, the dev_recebiveis workspace<->catalog binding) does not reliably
+# warehouse/Genie permissions, the dev_vendas workspace<->catalog binding) does not reliably
 # survive a dev wipe even though the SP's ACCOUNT-level identity + OAuth secret do.
 #
 # What it does, EVERY run (additive/idempotent — safe to re-run when nothing changed):
@@ -21,8 +21,8 @@
 #      `assert_can_access` guard is the thing that actually decides which USER may act on a given
 #      Space — this per-Space grant only gives the SP itself platform-level reach, same as
 #      `genie-workbench`'s existing CAN_MANAGE entries observed live in dev).
-#   5. re-assert the `dev_recebiveis` workspace<->catalog binding + UC grants (mirrors
-#      src/setup/seed_recebiveis.py's own best-effort binding step, so a severed binding after a
+#   5. re-assert the `dev_vendas` workspace<->catalog binding + UC grants (mirrors
+#      src/setup/seed_vendas.py's own best-effort binding step, so a severed binding after a
 #      full teardown+redeploy is repaired the same way the seed job repairs it for itself).
 #   6. mint an OAuth M2M secret ONLY IF the currently-stored one is no longer valid (SP2's
 #      "never mint-on-every-run" gotcha — provision_ci.sh mints unconditionally, which would
@@ -56,8 +56,8 @@
 set -euo pipefail
 
 # ---- config (all overridable — ADR-0004; nothing here is a customer-specific literal) --------
-DEV_PROFILE="${DEV_PROFILE:-cerc-mlops-dev}"
-DEV_CATALOG="${DEV_CATALOG:-dev_recebiveis}"
+DEV_PROFILE="${DEV_PROFILE:-example-dev}"
+DEV_CATALOG="${DEV_CATALOG:-dev_vendas}"
 DEV_WAREHOUSE_ID="${DEV_WAREHOUSE_ID:?set DEV_WAREHOUSE_ID=<dev sql warehouse id>}"
 SP_NAME="${DEV_SP_NAME:-genie-promote-dev-sp}"
 SECRET_SCOPE="${DEV_SP_SECRET_SCOPE:-genie_promote}"
@@ -69,7 +69,7 @@ DEV_SPACE_IDS="${DEV_SPACE_IDS:-}"
 echo "== provision_dev_sp.sh: profile=$DEV_PROFILE sp=$SP_NAME catalog=$DEV_CATALOG =="
 
 # ---- 1. reuse-or-create the SP (mirrors provision_ci.sh; capture BOTH ids) --------------------
-# NOTE: this must be a plain team-created account SP (like this SP itself, or `cerc-mlops-cicd`)
+# NOTE: this must be a plain team-created account SP (like this SP itself, or `example-cicd`)
 # — NEVER one of the FEVM-managed identities (`vending-machine-sp`, `fevm-sage-sp`) observed live
 # in dev. Nothing in this script can enforce that (SP creation here always makes a plain SP), but
 # operators must not repoint DEV_SP_NAME at an FEVM identity.
@@ -119,12 +119,12 @@ else
        "Spaces via workspace-access + warehouse CAN_USE; add existing Space ids here once known)."
 fi
 
-# ---- 5. re-assert the dev_recebiveis workspace<->catalog binding + UC grants ------------------
-# Mirrors src/setup/seed_recebiveis.py's own best-effort binding step exactly (same API shape),
+# ---- 5. re-assert the dev_vendas workspace<->catalog binding + UC grants ------------------
+# Mirrors src/setup/seed_vendas.py's own best-effort binding step exactly (same API shape),
 # so a severed binding after a full teardown+redeploy (SP2's worst-case model) is repaired the
 # same way the seed job repairs it for its own caller. Also grants the SP the same baseline UC
 # privileges provision_ci.sh grants the prod CI SP (USE_CATALOG/USE_SCHEMA), since the SP's Genie
-# exports/rebinds reference dev_recebiveis-qualified tables.
+# exports/rebinds reference dev_vendas-qualified tables.
 databricks grants update catalog "$DEV_CATALOG" -p "$DEV_PROFILE" \
   --json "{\"changes\":[{\"principal\":\"$SP_APP_ID\",\"add\":[\"USE_CATALOG\",\"USE_SCHEMA\"]}]}"
 echo "UC catalog grants asserted on $DEV_CATALOG"
@@ -142,7 +142,7 @@ try:
     w.api_client.do("PATCH", f"/api/2.1/unity-catalog/bindings/catalog/{catalog}",
                     body={"add": [{"workspace_id": ws_id, "binding_type": "BINDING_TYPE_READ_WRITE"}]})
     print(f"catalog {catalog} ISOLATED + bound to workspace {ws_id}")
-except Exception as e:  # noqa: BLE001 — binding is best-effort, matches seed_recebiveis.py
+except Exception as e:  # noqa: BLE001 — binding is best-effort, matches seed_vendas.py
     print(f"[warn] binding reassertion skipped: {e}")
 PYEOF
 

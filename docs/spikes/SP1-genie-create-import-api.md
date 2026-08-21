@@ -5,7 +5,7 @@ payload, and `benchmarks.questions` **round-trip losslessly through create** —
 A3 (prod→dev rehydrate) can build on this primitive without re-authoring benchmarks.
 
 - **Date:** 2026-07-02
-- **Verified against:** dev workspace (`cerc-mlops-dev`), `databricks-sdk==0.111.0`, CLI `v1.4.0`
+- **Verified against:** dev workspace (`example-dev`), `databricks-sdk==0.111.0`, CLI `v1.4.0`
 - **Method:** author → export → create → re-export → compare, then update/overwrite + second-create,
   all against a **throwaway dev Space that was trashed afterwards** (no prod mutation).
 
@@ -33,7 +33,7 @@ There is **no** import-by-logical-key call: create always mints a new `space_id`
 
 ## Evidence — benchmarks round-trip losslessly
 
-Source: dev demo Space `01f16e8322661161a83f7d1f2a1bec14` ("Receivables and Merchant Data"),
+Source: dev demo Space `01ef0000111122223333444455556666` ("Sales Data"),
 which now carries **24** `benchmarks.questions` (not 2 — it has grown since the old notes).
 
 `serialized_space` top-level shape: `{version, config, data_sources, instructions, benchmarks}`.
@@ -60,15 +60,15 @@ dev. So the spike was re-run through the real rebind function to prove that path
 → create_space in dev → re-export`. Result:
 
 ```
-rebound_dev tables: ['dev_recebiveis.diamond.dim_arranjo', 'dim_cedente', 'fato_recebiveis']
+rebound_dev tables: ['dev_vendas.diamond.dim_produto', 'dim_cliente', 'fato_vendas']
 prod_ leaked into rebound payload? False        dev_ present? True
-create accepted rebound payload -> re-export tables all dev_recebiveis.* (no prod_recebiveis)
-benchmarks count 24    first benchmark SQL references dev_recebiveis (not prod_)
+create accepted rebound payload -> re-export tables all dev_vendas.* (no prod_vendas)
+benchmarks count 24    first benchmark SQL references dev_vendas (not prod_)
 top-level keys survived: [version, config, data_sources, instructions, benchmarks]
 ```
 
 So `create_space` accepts a `pre_render`-rebound payload and the resulting Space is **structurally**
-dev-bound (all `data_sources` identifiers + benchmark SQL point at `dev_recebiveis`). **Caveat
+dev-bound (all `data_sources` identifiers + benchmark SQL point at `dev_vendas`). **Caveat
 (untested):** Genie does **not** validate SQL/catalog references at ingestion, so a *semantically*
 broken rebind would still return `200 OK`. This spike proves the payload is structurally correct and
 accepted; A3 must still confirm the rehydrated Space actually **answers** a benchmark against dev data

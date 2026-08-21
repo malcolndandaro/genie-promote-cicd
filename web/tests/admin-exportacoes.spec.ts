@@ -8,9 +8,9 @@ import { test, expect } from '@playwright/test';
 // Newest first, exactly as the real `/api/admin/rehydrate-events` endpoint returns them — the UI
 // trusts the server's order and never re-sorts client-side (same convention as the audit card).
 const EVENTS = [
-  { id: 'e2', resource_id: 's2', resource_title: 'Merchant Data', actor_email: 'bob@databricks.com',
+  { id: 'e2', resource_id: 's2', resource_title: 'Base de Produtos', actor_email: 'bob@example.com',
     mode: 'overwrite', dev_space_id: 'dev-2', detail: null, created_at: '2026-07-14T09:00:00Z' },
-  { id: 'e1', resource_id: 's1', resource_title: 'Recebíveis', actor_email: 'ana@databricks.com',
+  { id: 'e1', resource_id: 's1', resource_title: 'Vendas', actor_email: 'ana@example.com',
     mode: 'create', dev_space_id: 'dev-1', detail: null, created_at: '2026-07-13T10:00:00Z' },
 ];
 
@@ -25,7 +25,7 @@ function mockAuditScreen(page: import('@playwright/test').Page, opts: {
   const events = opts.events ?? EVENTS;
 
   page.route('**/api/whoami', (r) =>
-    r.fulfill({ json: { email: 'admin@databricks.com', steward: 'pedro@databricks.com', is_admin: true,
+    r.fulfill({ json: { email: 'admin@example.com', steward: 'pedro@example.com', is_admin: true,
                         dev_host: devHost } }),
   );
   page.route('**/api/admin/audit**', (r) => r.fulfill({ json: { audit: [] } }));
@@ -49,9 +49,9 @@ test('lists rehydrate events newest first with mode badge', async ({ page }) => 
 
   const rows = exportsCard(page).locator('li');
   await expect(rows).toHaveCount(2);
-  await expect(rows.nth(0)).toContainText('Merchant Data');   // newest first (created_at later)
+  await expect(rows.nth(0)).toContainText('Base de Produtos');   // newest first (created_at later)
   await expect(rows.nth(0)).toContainText('Sobrescrito');
-  await expect(rows.nth(1)).toContainText('Recebíveis');
+  await expect(rows.nth(1)).toContainText('Vendas');
   await expect(rows.nth(1)).toContainText('Criado');
 });
 
@@ -59,7 +59,7 @@ test('shows an "Abrir no dev" link when the dev host is known', async ({ page })
   mockAuditScreen(page, { devHost: 'dev.cloud.databricks.com' });
   await page.goto('/#/auditoria');
 
-  const row = exportsCard(page).locator('li').filter({ hasText: 'Recebíveis' });
+  const row = exportsCard(page).locator('li').filter({ hasText: 'Vendas' });
   const link = row.getByRole('link', { name: 'Abrir no dev ↗' });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute('href', 'https://dev.cloud.databricks.com/genie/rooms/dev-1');
@@ -69,7 +69,7 @@ test('falls back to the bare dev_space_id when the dev host is unknown', async (
   mockAuditScreen(page, { devHost: null });
   await page.goto('/#/auditoria');
 
-  const row = exportsCard(page).locator('li').filter({ hasText: 'Recebíveis' });
+  const row = exportsCard(page).locator('li').filter({ hasText: 'Vendas' });
   await expect(row.getByRole('link', { name: 'Abrir no dev ↗' })).toHaveCount(0);
   await expect(row).toContainText('dev-1');
 });

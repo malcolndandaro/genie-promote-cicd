@@ -48,12 +48,12 @@ def test_build_timeline_failed_checks():
 
 def test_list_spaces_maps_sdk_objects():
     fake = NS(genie=NS(list_spaces=lambda: NS(spaces=[
-        NS(space_id="abc", title="Recebíveis"),
+        NS(space_id="abc", title="Vendas"),
         NS(space_id="def", title=None),  # missing title -> placeholder
     ])))
     out = app_logic.list_spaces("ignored-profile", client=fake)
     assert out == [
-        {"space_id": "abc", "title": "Recebíveis"},
+        {"space_id": "abc", "title": "Vendas"},
         {"space_id": "def", "title": "(sem título)"},
     ]
 
@@ -167,12 +167,12 @@ def _fake_scim_client(users=(), groups=()):
 def test_list_principals_maps_users_and_groups():
     fake = _fake_scim_client(
         users=[NS(id="uid-1", user_name="ana@x.com", display_name="Ana Silva")],
-        groups=[NS(id="gid-1", display_name="grp_genie_receivables")],  # no .meta -> name-fallback
+        groups=[NS(id="gid-1", display_name="grp_genie_sales")],  # no .meta -> name-fallback
     )
     out = app_logic.list_principals(client=fake)
     assert out == [
         {"type": "user", "id": "uid-1", "display": "Ana Silva", "email": "ana@x.com"},
-        {"type": "group", "id": "gid-1", "display": "grp_genie_receivables", "email": None},
+        {"type": "group", "id": "gid-1", "display": "grp_genie_sales", "email": None},
     ]
 
 
@@ -356,18 +356,18 @@ def _fake_dev_space_transport(space_id, allowed, serialized, title=None):
     )
 
 
-_DEV_SERIALIZED = {"data_sources": {"tables": [{"identifier": "dev_recebiveis.diamond.fato_recebiveis"}]}}
+_DEV_SERIALIZED = {"data_sources": {"tables": [{"identifier": "dev_vendas.diamond.fato_vendas"}]}}
 
 
 def test_preview_promotion_returns_title_and_default_targets(monkeypatch):
-    dev = _fake_dev_space_transport("dev-space", ["ana@x"], _DEV_SERIALIZED, title="Recebíveis")
+    dev = _fake_dev_space_transport("dev-space", ["ana@x"], _DEV_SERIALIZED, title="Vendas")
     monkeypatch.setattr(app_logic, "_client", lambda *a, **k: dev)
     monkeypatch.setattr(authz, "verify_identity",
                         lambda token, **k: authz.VerifiedIdentity(user_name="ana@x", group_names=frozenset()))
     out = app_logic.preview_promotion("dev-space", user_token="tok-ana")
-    assert out["title"] == "Recebíveis"
-    assert out["tables"] == [{"source": "dev_recebiveis.diamond.fato_recebiveis",
-                              "default_target": "prod_recebiveis.diamond.fato_recebiveis"}]
+    assert out["title"] == "Vendas"
+    assert out["tables"] == [{"source": "dev_vendas.diamond.fato_vendas",
+                              "default_target": "prod_vendas.diamond.fato_vendas"}]
 
 
 def test_preview_promotion_denies_a_requester_who_does_not_own_the_space(monkeypatch):
@@ -468,8 +468,8 @@ def test_client_obo_uses_user_token(monkeypatch):
 
 def test_client_local_profile(monkeypatch):
     seen = _capture_wc(monkeypatch)
-    app_logic._client(profile="cerc-mlops-dev")
-    assert seen == {"profile": "cerc-mlops-dev"}
+    app_logic._client(profile="example-dev")
+    assert seen == {"profile": "example-dev"}
 
 
 def test_client_app_sp_default(monkeypatch):
@@ -483,8 +483,8 @@ def test_client_app_sp_default(monkeypatch):
 def test_client_default_scope_is_prod_local(monkeypatch):
     """scope defaults to "prod" and behaves exactly like the pre-A1 selector (no regression)."""
     seen = _capture_wc(monkeypatch)
-    app_logic._client(profile="cerc-mlops-dev")
-    assert seen == {"profile": "cerc-mlops-dev"}
+    app_logic._client(profile="example-dev")
+    assert seen == {"profile": "example-dev"}
 
 
 def test_client_dev_sp_scope_uses_dev_host_and_sp_auth_not_obo(monkeypatch):
@@ -585,7 +585,7 @@ _FULL_REVIEW = {
     "allowlist_violations": [],
     "audience_spec": _audience().to_dict(),
     "prod_serialized": {"big": "payload should be dropped"},
-    "dev_serialized": {"display_name": "Recebíveis", "n": 2},  # what the PR commits
+    "dev_serialized": {"display_name": "Vendas", "n": 2},  # what the PR commits
 }
 
 
@@ -593,8 +593,8 @@ def test_request_promotion_reviews_opens_pr_and_comments(monkeypatch):
     monkeypatch.setattr(app_logic, "review_space", lambda *a, **k: dict(_FULL_REVIEW))
     gh = _FakeGitHubApp()
     out = app_logic.request_promotion(
-        "sp1", user_token="tok", requester_email="malcoln@x",
-        resource_title="Recebíveis", audience_spec_=_audience(), github=gh)
+        "sp1", user_token="tok", requester_email="sample@x",
+        resource_title="Vendas", audience_spec_=_audience(), github=gh)
 
     # returns the UI review subset (NOT the big prod_serialized/dev_serialized) + the PR coordinates
     assert out["pr"] == {"number": 7, "url": "https://github.com/o/r/pull/7"}
@@ -606,14 +606,14 @@ def test_request_promotion_reviews_opens_pr_and_comments(monkeypatch):
     assert gh.promo["path"] == "src/genie/sp1.serialized_space.json"
     assert "display_name" in gh.promo["content"]
     # + a per-space title sidecar so render.sh can name the generated prod genie_spaces resource
-    assert gh.promo["extra_files"]["src/genie/sp1.title"].strip() == "Recebíveis"
+    assert gh.promo["extra_files"]["src/genie/sp1.title"].strip() == "Vendas"
     revision = json.loads(gh.promo["extra_files"]["src/genie/sp1.revision.json"])
     assert revision["revisions"]["engine_revision"] == "a" * 40
     assert len(revision["revisions"]["content_revision"]) == 64
     assert out["change_request"]["external_id"] == "7"
     # the comment mirrors the review and attributes the human requester
     assert gh.comment["number"] == 7
-    assert "malcoln@x" in gh.comment["body"] and "EVAL-01" in gh.comment["body"]
+    assert "sample@x" in gh.comment["body"] and "EVAL-01" in gh.comment["body"]
     assert "**Revisões imutáveis:**" in gh.comment["body"]
     assert ("a" * 40) in gh.comment["body"]
 
@@ -629,8 +629,8 @@ def test_blocked_review_opens_draft_pr_and_applies_label(monkeypatch):
     gh = _FakeGitHubApp()
 
     out = app_logic.request_promotion(
-        "sp1", user_token="tok", requester_email="malcoln@x",
-        resource_title="Recebíveis", audience_spec_=_audience(), github=gh,
+        "sp1", user_token="tok", requester_email="sample@x",
+        resource_title="Vendas", audience_spec_=_audience(), github=gh,
     )
 
     # Draft PR is opened (not blocked before GitHub) — the change_request + comment must be present
@@ -649,8 +649,8 @@ def test_passing_review_clears_blocker_label(monkeypatch):
     gh = _FakeGitHubApp()
 
     out = app_logic.request_promotion(
-        "sp1", user_token="tok", requester_email="malcoln@x",
-        resource_title="Recebíveis", audience_spec_=_audience(), github=gh,
+        "sp1", user_token="tok", requester_email="sample@x",
+        resource_title="Vendas", audience_spec_=_audience(), github=gh,
     )
 
     assert out["blocked"] is False
@@ -687,8 +687,8 @@ def test_two_spaces_get_distinct_branches_and_paths():
 
 def test_space_slug_pinned_and_derived(monkeypatch):
     # A pinned slug (APP_SPACE_SLUGS) wins; otherwise derive a valid identifier from the id.
-    monkeypatch.setattr(app_logic, "_SPACE_SLUGS", {"01f16e83": "receivables"})
-    assert app_logic.space_slug("01f16e83") == "receivables"
+    monkeypatch.setattr(app_logic, "_SPACE_SLUGS", {"01ef0000": "sales"})
+    assert app_logic.space_slug("01ef0000") == "sales"
     # an id starting with a digit is prefixed so it's a valid branch + DABs resource key
     assert app_logic.space_slug("01f1717f") == "s_01f1717f"
     assert app_logic.space_slug("my_space") == "my_space"
@@ -714,7 +714,7 @@ def test_github_app_built_as_app_sp_never_user_token(monkeypatch):
     monkeypatch.setattr(app_logic, "_secret", lambda w, scope, key: f"{key}-val")
     gh = app_logic._github_app("prof")
     assert "user_token" not in seen["kwargs"]  # the bot is the app SP, never the user
-    assert gh.owner == "malcolndandaro" and gh.repo == "genie-promote-cicd"
+    assert gh.owner == "example-org" and gh.repo == "genie-promote-cicd"
 
 
 def test_secret_decodes_base64_value():
@@ -738,7 +738,7 @@ def test_request_promotion_commits_required_audience_sidecar(monkeypatch):
     monkeypatch.setattr(app_logic, "review_space", fake_review_space)
     gh = _FakeGitHubApp()
     spec = _audience()
-    out = app_logic.request_promotion("sp1", user_token="tok", requester_email="malcoln@x",
+    out = app_logic.request_promotion("sp1", user_token="tok", requester_email="sample@x",
                                       audience_spec_=spec, github=gh)
     sidecar_path = "src/genie/sp1.audience.json"
     assert sidecar_path in gh.promo["extra_files"]
@@ -753,7 +753,7 @@ def test_request_promotion_rejects_missing_audience(monkeypatch):
     monkeypatch.setattr(app_logic, "review_space", lambda *a, **k: dict(_FULL_REVIEW))
     gh = _FakeGitHubApp()
     try:
-        app_logic.request_promotion("sp1", user_token="tok", requester_email="malcoln@x", github=gh)
+        app_logic.request_promotion("sp1", user_token="tok", requester_email="sample@x", github=gh)
     except ValueError as exc:
         assert "AudienceSpec is required" in str(exc)
     else:  # pragma: no cover - the contract must fail closed
@@ -769,11 +769,11 @@ def test_request_promotion_custom_prod_title_flows_to_the_title_sidecar_and_comm
     did (same convention, only the value's origin changed)."""
     monkeypatch.setattr(app_logic, "review_space", lambda *a, **k: dict(_FULL_REVIEW))
     gh = _FakeGitHubApp()
-    app_logic.request_promotion("sp1", user_token="tok", requester_email="malcoln@x",
-                                resource_title="Recebíveis PROD", audience_spec_=_audience(), github=gh)
-    assert gh.promo["extra_files"]["src/genie/sp1.title"].strip() == "Recebíveis PROD"
+    app_logic.request_promotion("sp1", user_token="tok", requester_email="sample@x",
+                                resource_title="Vendas PROD", audience_spec_=_audience(), github=gh)
+    assert gh.promo["extra_files"]["src/genie/sp1.title"].strip() == "Vendas PROD"
     # surfaced in the comment too, for Steward/reviewer transparency
-    assert "**Nome do space em produção:** `Recebíveis PROD`" in gh.comment["body"]
+    assert "**Nome do space em produção:** `Vendas PROD`" in gh.comment["body"]
 
 
 def test_request_promotion_commits_mapping_sidecar_when_declared(monkeypatch):
@@ -781,14 +781,14 @@ def test_request_promotion_commits_mapping_sidecar_when_declared(monkeypatch):
     the DECLARATION is app-direct (this call); the actual rebind is CI's job (render.sh)."""
     monkeypatch.setattr(app_logic, "review_space", lambda *a, **k: dict(_FULL_REVIEW))
     gh = _FakeGitHubApp()
-    mapping = {"dev_recebiveis.diamond.dim_cedente": "prod_recebiveis.diamond.dim_cedente_v2"}
-    app_logic.request_promotion("sp1", user_token="tok", requester_email="malcoln@x",
+    mapping = {"dev_vendas.diamond.dim_cliente": "prod_vendas.diamond.dim_cliente_v2"}
+    app_logic.request_promotion("sp1", user_token="tok", requester_email="sample@x",
                                 audience_spec_=_audience(), table_mapping=mapping, github=gh)
     sidecar_path = "src/genie/sp1.mapping.json"
     assert sidecar_path in gh.promo["extra_files"]
     assert json.loads(gh.promo["extra_files"][sidecar_path]) == mapping
     # reflected in the PR comment too, so the Steward sees it without digging into the diff
-    assert "dim_cedente_v2" in gh.comment["body"]
+    assert "dim_cliente_v2" in gh.comment["body"]
     assert "De-para de tabelas" in gh.comment["body"]
 
 
@@ -797,7 +797,7 @@ def test_request_promotion_omits_mapping_sidecar_when_not_declared(monkeypatch):
     monkeypatch.setattr(app_logic, "review_space", lambda *a, **k: dict(_FULL_REVIEW))
     gh = _FakeGitHubApp()
     app_logic.request_promotion(
-        "sp1", user_token="tok", requester_email="malcoln@x",
+        "sp1", user_token="tok", requester_email="sample@x",
         audience_spec_=_audience(), github=gh)
     assert "src/genie/sp1.mapping.json" not in gh.promo["extra_files"]
     assert "De-para de tabelas" not in gh.comment["body"]
@@ -809,7 +809,7 @@ def test_request_promotion_clears_a_stale_mapping_sidecar_when_re_requested_empt
     monkeypatch.setattr(app_logic, "review_space", lambda *a, **k: dict(_FULL_REVIEW))
     gh = _FakeGitHubApp()
     app_logic.request_promotion(
-        "sp1", user_token="tok", requester_email="malcoln@x",
+        "sp1", user_token="tok", requester_email="sample@x",
         audience_spec_=_audience(), github=gh)
     assert "src/genie/sp1.mapping.json" in gh.promo["remove_files"]
 
@@ -817,8 +817,8 @@ def test_request_promotion_clears_a_stale_mapping_sidecar_when_re_requested_empt
 def test_request_promotion_never_removes_the_mapping_sidecar_when_still_declared(monkeypatch):
     monkeypatch.setattr(app_logic, "review_space", lambda *a, **k: dict(_FULL_REVIEW))
     gh = _FakeGitHubApp()
-    mapping = {"dev_recebiveis.diamond.dim_cedente": "prod_recebiveis.diamond.dim_cedente_v2"}
-    app_logic.request_promotion("sp1", user_token="tok", requester_email="malcoln@x",
+    mapping = {"dev_vendas.diamond.dim_cliente": "prod_vendas.diamond.dim_cliente_v2"}
+    app_logic.request_promotion("sp1", user_token="tok", requester_email="sample@x",
                                 audience_spec_=_audience(), table_mapping=mapping, github=gh)
     assert "src/genie/sp1.mapping.json" not in gh.promo["remove_files"]
     assert "src/genie/sp1.mapping.json" in gh.promo["extra_files"]
@@ -830,8 +830,8 @@ def test_request_promotion_never_applies_the_mapping_itself(monkeypatch):
     to a git sidecar (mirrors test_request_promotion_never_calls_a_live_grant_or_permission_api)."""
     monkeypatch.setattr(app_logic, "review_space", lambda *a, **k: dict(_FULL_REVIEW))
     gh = _FakeGitHubApp()
-    mapping = {"dev_recebiveis.diamond.dim_cedente": "prod_recebiveis.diamond.dim_cedente_v2"}
-    app_logic.request_promotion("sp1", user_token="tok", requester_email="malcoln@x",
+    mapping = {"dev_vendas.diamond.dim_cliente": "prod_vendas.diamond.dim_cliente_v2"}
+    app_logic.request_promotion("sp1", user_token="tok", requester_email="sample@x",
                                 audience_spec_=_audience(), table_mapping=mapping, github=gh)
     # the committed serialized_space artifact is the DEV-shaped export as-is — untouched by the
     # mapping (which lives ONLY in the separate sidecar, applied later by CI).
@@ -851,7 +851,7 @@ def test_request_promotion_never_calls_a_live_grant_or_permission_api(monkeypatc
     gh = _FakeGitHubApp()
     fake_client = NS(grants=NS(update=_boom), permissions=NS(update=_boom))
     monkeypatch.setattr(app_logic, "_client", lambda *a, **k: fake_client)
-    out = app_logic.request_promotion("sp1", user_token="tok", requester_email="malcoln@x",
+    out = app_logic.request_promotion("sp1", user_token="tok", requester_email="sample@x",
                                       audience_spec_=_audience(), github=gh)
     assert out["pr"]["number"] == 7  # completed without ever invoking the fake grant/permission APIs
 
@@ -1025,7 +1025,7 @@ def test_review_space_eval_degrade_path_carries_the_effective_threshold(monkeypa
 def test_review_space_pii_interplay_flags_declared_audience_on_sensitive_column(monkeypatch):
     """A declared audience reaching a sensitive column surfaces a grounded advisory."""
     monkeypatch.setattr(app_logic, "export_serialized", lambda *a, **k: {"data_sources": {"tables": [
-        {"identifier": "prod_recebiveis.diamond.dim_cedente",
+        {"identifier": "prod_vendas.diamond.dim_cliente",
          "column_configs": [{"column_name": "cpf"}, {"column_name": "nome"}]}]}})
     monkeypatch.setattr(app_logic, "_client", lambda *a, **k: NS())
     monkeypatch.setattr(app_logic.review_core, "build_space_context",

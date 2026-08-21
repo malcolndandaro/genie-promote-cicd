@@ -10,7 +10,7 @@ SPEC = audience_spec.AudienceSpec((
     audience_spec.AudiencePrincipal("finance-users", is_group=True),
     audience_spec.AudiencePrincipal("ana@example.com"),
 ))
-SPACE = {"data_sources": {"tables": [{"identifier": "prod_recebiveis.diamond.fato"}]}}
+SPACE = {"data_sources": {"tables": [{"identifier": "prod_vendas.diamond.fato"}]}}
 
 
 def test_missing_select_is_informational_terraform_guidance():
@@ -34,7 +34,7 @@ def test_invalid_principal_and_table_are_content_blockers():
     )
     blockers = [finding for finding in findings if finding["severity"] == "BLOCKER"]
     assert {finding.get("principal") for finding in blockers} >= {"finance-users"}
-    assert {finding.get("table") for finding in blockers} >= {"prod_recebiveis.diamond.fato"}
+    assert {finding.get("table") for finding in blockers} >= {"prod_vendas.diamond.fato"}
 
 
 def test_inspection_outage_is_operational_not_author_blocker():

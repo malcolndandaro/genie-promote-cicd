@@ -16,8 +16,8 @@ from promotion_store import InMemoryBackend, PromotionStore  # noqa: E402
 
 def _store():
     s = PromotionStore(InMemoryBackend())
-    p = s.create_promotion(resource_id="sp1", resource_kind="genie_space", resource_title="Receb.",
-                           requester_email="ana@x", branch="promote/recebiveis",
+    p = s.create_promotion(resource_id="sp1", resource_kind="genie_space", resource_title="Vendas",
+                           requester_email="ana@x", branch="promote/vendas",
                            current_phase="open", live_status=None, change_provider="github",
                            external_id="6", external_url="https://gh/change/6")
     # The app writes `requested` at promote time (LB3); reconcile must not duplicate it.
@@ -70,12 +70,12 @@ def test_idempotent_no_new_events_on_unchanged_status():
 
 def test_pr_review_approved_carries_github_identity_and_timestamp():
     s, p = _store()
-    fake = _FakeGitHub({"review_approver": "PSPedro176", "review_approved_at": "2026-06-26T12:00:00Z"})
+    fake = _FakeGitHub({"review_approver": "octocat", "review_approved_at": "2026-06-26T12:00:00Z"})
     appended = reconcile_mod.reconcile(
         s, p, _status("open", review_decision="approved"), _factory(fake))
     assert "pr_review_approved" in appended and fake.calls == 1
     ev = next(e for e in s.list_audit_events(p.id) if e.event_type == "pr_review_approved")
-    assert ev.actor_github_login == "PSPedro176"  # authoritative GitHub identity
+    assert ev.actor_github_login == "octocat"  # authoritative GitHub identity
     assert ev.actor_app_email is None  # governance attribution is GitHub, not the OBO email
     assert ev.github_event_at == datetime(2026, 6, 26, 12, 0, tzinfo=timezone.utc)
 
@@ -98,20 +98,20 @@ def test_deploy_approved_recorded_on_completion_with_approver():
     reconcile_mod.reconcile(s, p, _status("merged", merged=True, checks="success",
                             review_decision="approved"), _factory(_FakeGitHub({"merged_by": "x"})))
     fake = _FakeGitHub()
-    deploy = {"status": "completed", "conclusion": "success", "waiting_approval": False, "approver": "PSPedro176"}
+    deploy = {"status": "completed", "conclusion": "success", "waiting_approval": False, "approver": "octocat"}
     appended = reconcile_mod.reconcile(s, p, _status("deployed", merged=True, deploy=deploy), _factory(fake))
     assert "deploy_approved" in appended and "deployed" in appended
     ev = next(e for e in s.list_audit_events(p.id) if e.event_type == "deploy_approved")
-    assert ev.actor_github_login == "PSPedro176"  # the Steward's identity, captured at completion
+    assert ev.actor_github_login == "octocat"  # the Steward's identity, captured at completion
     assert fake.calls == 0  # deploy_approved/deployed need no audit_facts fetch
 
 
 def test_backfills_multi_step_jump_open_to_deployed():
     # An overnight merge+deploy with no one watching: one reconcile must emit every missed milestone.
     s, p = _store()
-    fake = _FakeGitHub({"merged_by": "PSPedro176", "merged_at": "2026-06-26T13:00:00Z",
-                        "review_approver": "PSPedro176", "review_approved_at": "2026-06-26T12:00:00Z"})
-    deploy = {"status": "completed", "conclusion": "success", "waiting_approval": False, "approver": "PSPedro176"}
+    fake = _FakeGitHub({"merged_by": "octocat", "merged_at": "2026-06-26T13:00:00Z",
+                        "review_approver": "octocat", "review_approved_at": "2026-06-26T12:00:00Z"})
+    deploy = {"status": "completed", "conclusion": "success", "waiting_approval": False, "approver": "octocat"}
     appended = reconcile_mod.reconcile(
         s, p, _status("deployed", merged=True, checks="success",
                       review_decision="approved", deploy=deploy), _factory(fake))
@@ -119,22 +119,22 @@ def test_backfills_multi_step_jump_open_to_deployed():
     types = [e.event_type for e in s.list_audit_events(p.id)]
     assert types == ["requested", "pr_opened", "pr_review_approved", "merged", "deploy_approved", "deployed"]
     merged = next(e for e in s.list_audit_events(p.id) if e.event_type == "merged")
-    assert merged.actor_github_login == "PSPedro176"
+    assert merged.actor_github_login == "octocat"
     assert merged.github_event_at == datetime(2026, 6, 26, 13, 0, tzinfo=timezone.utc)
     assert s.get_promotion(p.id).terminal is True  # deployed is terminal
 
 
 def test_deploy_failed_records_failed_and_is_terminal():
     s, p = _store()
-    deploy = {"status": "completed", "conclusion": "failure", "waiting_approval": False, "approver": "PSPedro176"}
+    deploy = {"status": "completed", "conclusion": "failure", "waiting_approval": False, "approver": "octocat"}
     appended = reconcile_mod.reconcile(
         s, p, _status("deploy_failed", merged=True, checks="success",
                       review_decision="approved", deploy=deploy),
-        _factory(_FakeGitHub({"merged_by": "PSPedro176"})))
+        _factory(_FakeGitHub({"merged_by": "octocat"})))
     assert "failed" in appended and "deployed" not in appended
     # deploy_approved is recorded with the Steward identity even on a failed deploy.
     ev = next(e for e in s.list_audit_events(p.id) if e.event_type == "deploy_approved")
-    assert ev.actor_github_login == "PSPedro176"
+    assert ev.actor_github_login == "octocat"
     # Terminal: the LB6 scheduler must stop visiting a failed deploy (no infinite re-poll loop).
     assert s.get_promotion(p.id).terminal is True
 
@@ -150,11 +150,11 @@ def test_reconcile_mirrors_partial_attempt_without_asserting_deployed():
         "terminal_state": "partial_failed",
     }
     deploy = {"status": "completed", "conclusion": "failure", "waiting_approval": False,
-              "approver": "PSPedro176", "attempt": attempt}
+              "approver": "octocat", "attempt": attempt}
     reconcile_mod.reconcile(
         s, p, _status("deploy_failed", merged=True, checks="success",
                       review_decision="approved", deploy=deploy),
-        _factory(_FakeGitHub({"merged_by": "PSPedro176"})))
+        _factory(_FakeGitHub({"merged_by": "octocat"})))
     mirrored = s.list_deployment_attempts(p.id)
     assert len(mirrored) == 1 and mirrored[0].terminal_state == "partial_failed"
     types = [event.event_type for event in s.list_audit_events(p.id)]
@@ -215,10 +215,10 @@ def test_reconciler_records_an_unviewed_overnight_merge_to_deploy():
                            live_status=None, change_provider="github", external_id="6",
                            external_url="u")
     s.append_audit_event(p.id, "requested", actor_app_email="ana@x")
-    deploy = {"status": "completed", "conclusion": "success", "waiting_approval": False, "approver": "PSPedro176"}
+    deploy = {"status": "completed", "conclusion": "success", "waiting_approval": False, "approver": "octocat"}
     gh = _SweepGitHub({6: _status("deployed", merged=True, checks="success",
                                   review_decision="approved", deploy=deploy)},
-                      facts={"merged_by": "PSPedro176", "review_approver": "PSPedro176"})
+                      facts={"merged_by": "octocat", "review_approver": "octocat"})
     result = reconcile_mod.reconcile_all(s, lambda: gh)
     assert result["checked"] == 1 and result["transitioned"][0]["external_id"] == "6"
     assert gh.include_deployment_evidence is False  # the background hot path never fetches jobs

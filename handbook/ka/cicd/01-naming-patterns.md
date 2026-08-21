@@ -1,11 +1,11 @@
 # Padrões de Nomenclatura — Promoção de Genie Spaces & AI/BI
 
 Guidance GERAL de CI/CD (independente de domínio) para promover Genie Spaces e dashboards AI/BI de
-dev para produção com um pipeline governado. Aplica-se a qualquer domínio, não só recebíveis.
+dev para produção com um pipeline governado. Aplica-se a qualquer domínio, não só vendas.
 
 ## Catálogo por ambiente (catalog-per-env)
 
-- Padrão: `<env>_<domínio>` — ex.: `dev_recebiveis` (dev), `prod_recebiveis` (produção).
+- Padrão: `<env>_<domínio>` — ex.: `dev_vendas` (dev), `prod_vendas` (produção).
 - Um artefato de produção deve referenciar **apenas** catálogos `prod_<domínio>`. Qualquer
   referência a `dev_`, `sbx_` ou outro ambiente em um espaço de produção é um erro **bloqueador**
   (regra ENV-01). O pipeline reescreve `dev_ → prod_` no render e rejeita qualquer referência
@@ -26,5 +26,5 @@ dev para produção com um pipeline governado. Aplica-se a qualquer domínio, n�
 ## Slug do espaço
 
 - O slug identifica o espaço no repositório de conteúdo e no recurso de produção. Prefira um slug
-  amigável e estável (ex.: `receivables`) fixado por configuração, em vez de derivar do id longo do
+  amigável e estável (ex.: `sales`) fixado por configuração, em vez de derivar do id longo do
   espaço — assim o espaço mantém o mesmo arquivo/recurso de produção entre promoções.

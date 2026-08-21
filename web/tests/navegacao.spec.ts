@@ -7,10 +7,10 @@ import { test, expect } from '@playwright/test';
 // exercise the "Meu trabalho" section, which every caller holds regardless of persona.
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/whoami', (r) =>
-    r.fulfill({ json: { email: 'malcoln@databricks.com', steward: 'pedro@databricks.com', is_admin: false } }),
+    r.fulfill({ json: { email: 'sample@example.com', steward: 'pedro@example.com', is_admin: false } }),
   );
   await page.route('**/api/resources', (r) =>
-    r.fulfill({ json: { resources: [{ id: 'sp1', title: 'Recebíveis', kind: 'genie_space', env: 'dev' }] } }),
+    r.fulfill({ json: { resources: [{ id: 'sp1', title: 'Vendas', kind: 'genie_space', env: 'dev' }] } }),
   );
   // Empty so recover-on-load is a no-op and the merged espaços page shows its empty-history state.
   await page.route('**/api/promotions**', (r) => r.fulfill({ json: { promotions: [] } }));
@@ -36,7 +36,7 @@ test('retired standalone hashes fall back to Meus espaços', async ({ page }) =>
 test('an Admin sees exactly the five expected entries', async ({ page }) => {
   await page.unroute('**/api/whoami');
   await page.route('**/api/whoami', (r) => r.fulfill({ json: {
-    email: 'pedro@databricks.com', steward: 'pedro@databricks.com',
+    email: 'pedro@example.com', steward: 'pedro@example.com',
     is_admin: true,
   } }));
   await page.goto('/');

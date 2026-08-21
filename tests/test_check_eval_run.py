@@ -20,8 +20,8 @@ def test_dev_id_from_default_slug_strips_the_s_prefix(monkeypatch):
 
 
 def test_dev_id_from_pinned_slug_inverts_the_map(monkeypatch):
-    monkeypatch.setenv("APP_SPACE_SLUGS", json.dumps({"01f16e83dev": "receivables"}))
-    assert check_eval_run.dev_space_id_from_slug("receivables") == "01f16e83dev"
+    monkeypatch.setenv("APP_SPACE_SLUGS", json.dumps({"01ef0000dev": "sales"}))
+    assert check_eval_run.dev_space_id_from_slug("sales") == "01ef0000dev"
 
 
 def test_dev_id_unresolvable_slug_returns_none(monkeypatch):
@@ -30,7 +30,7 @@ def test_dev_id_unresolvable_slug_returns_none(monkeypatch):
 
 
 def test_slug_from_path():
-    assert check_eval_run.slug_from_path("build/genie/receivables.serialized_space.json") == "receivables"
+    assert check_eval_run.slug_from_path("build/genie/sales.serialized_space.json") == "sales"
 
 
 # --- main() exit codes -------------------------------------------------------------------------

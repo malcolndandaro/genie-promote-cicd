@@ -127,7 +127,7 @@ def _finding(rule_id: str, severity: str, message: str, suggestion: "str | None"
     }
 
 
-def check_dashboard(doc: dict, *, to_env: str = "prod", domain: str = "recebiveis") -> "list[dict]":
+def check_dashboard(doc: dict, *, to_env: str = "prod", domain: str = "vendas") -> "list[dict]":
     """Every deterministic DASH-* finding for one dashboard definition, in rule order.
 
     `doc` is the PARSED `.lvdash.json` (already rebound to `to_env` by the caller, since DASH-04

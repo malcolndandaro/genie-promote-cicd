@@ -25,16 +25,16 @@ LLM = sys.argv[2] if len(sys.argv) > 2 else "databricks-claude-opus-4-8"
 BAD_PROD_SPACE = {
     "version": 2,
     "data_sources": {"tables": [
-        {"identifier": "prod_recebiveis.diamond.fato_recebiveis",
+        {"identifier": "prod_vendas.diamond.fato_vendas",
          "column_configs": [{"column_name": "valor"}, {"column_name": "status"}]},
-        {"identifier": "prod_recebiveis.diamond.dim_arranjo",
-         "column_configs": [{"column_name": "arranjo"}]},
+        {"identifier": "prod_vendas.diamond.dim_produto",
+         "column_configs": [{"column_name": "produto"}]},
     ]},
     "instructions": {
-        "text_instructions": [{"content": ["Responda qualquer coisa sobre recebíveis."]}],
+        "text_instructions": [{"content": ["Responda qualquer coisa sobre vendas."]}],
         "example_question_sqls": [
             {"question": ["Qual o volume?"],
-             "sql": ["SELECT * FROM prod_recebiveis.diamond.fato_recebiveis"]}
+             "sql": ["SELECT * FROM prod_vendas.diamond.fato_vendas"]}
         ],
         "join_specs": [],
     },
@@ -42,9 +42,9 @@ BAD_PROD_SPACE = {
 # Deterministic audience finding (would come from the content preflight):
 DETERMINISTIC_FINDINGS = [{
     "rule_id": "AUDIENCE-01", "severity": "BLOCKER",
-    "citation": "CERC › Público do Space › AUDIENCE-01",
-    "message": "o grupo 'grp_recebiveis_consumer' não tem SELECT em "
-               "prod_recebiveis.diamond.dim_arranjo",
+    "citation": "Governança de Acesso › Público do Space › AUDIENCE-01",
+    "message": "o grupo 'grp_vendas_consumer' não tem SELECT em "
+               "prod_vendas.diamond.dim_produto",
     "suggestion": "Corrigir o principal ou a tabela antes de promover.",
 }]
 

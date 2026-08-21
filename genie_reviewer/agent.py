@@ -2,7 +2,7 @@
 
 Imperative shell around the pure cores: serialized_space JSON -> build_space_context ->
 build_review_prompt (ALL handbook rules inline, PT) -> Claude -> parse_review.
-Deployable to Model Serving via the agent-as-code lifecycle (reuses bimbo's pattern).
+Deployable to Model Serving via the agent-as-code lifecycle (reuses reference's pattern).
 The handbook is small, so rules are grounded fully in-context (Vector Search is the scale path).
 """
 from __future__ import annotations

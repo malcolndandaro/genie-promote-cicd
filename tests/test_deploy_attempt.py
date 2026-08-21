@@ -44,10 +44,10 @@ class _Operations:
 
     def resolve_space(self):
         self._call("resolve_space")
-        return {"receivables": "space-1"}
+        return {"sales": "space-1"}
 
     def assert_app_manage(self, targets):
-        assert targets == {"receivables": "space-1"}
+        assert targets == {"sales": "space-1"}
         self._call("assert_app_manage")
         self.live["app-sp"] = "CAN_MANAGE"
 
@@ -96,7 +96,7 @@ def test_mid_deploy_failure_is_partial_and_records_completed_stages_and_targets(
     assert evidence.mutation_started is True
     assert evidence.completed_stages == ["preflight", "bundle_deploy", "resolve_space"]
     assert evidence.failed_stage == "assert_app_manage"
-    assert evidence.target_ids == {"receivables": "space-1"}
+    assert evidence.target_ids == {"sales": "space-1"}
     assert evidence.terminal_state == "partial_failed"
     assert "boom" in evidence.reason
 
@@ -257,7 +257,7 @@ def _production_operations_with_tags(tags, **kwargs):
 def test_certify_space_recreates_a_manually_deleted_tag_then_reads_back_certified():
     tags = _TagAssignments()
 
-    _production_operations_with_tags(tags).certify_space({"receivables": "space-1"})
+    _production_operations_with_tags(tags).certify_space({"sales": "space-1"})
 
     assert tags.calls[0] == (
         "get", "geniespaces", "space-1", "system.certification_status",
@@ -274,7 +274,7 @@ def test_certify_space_recreates_a_manually_deleted_tag_then_reads_back_certifie
 def test_certify_space_replaces_a_deprecated_tag_then_reads_back_certified():
     tags = _TagAssignments({("geniespaces", "space-1", "system.certification_status"): "deprecated"})
 
-    _production_operations_with_tags(tags).certify_space({"receivables": "space-1"})
+    _production_operations_with_tags(tags).certify_space({"sales": "space-1"})
 
     assert tags.calls[0] == (
         "get", "geniespaces", "space-1", "system.certification_status",
@@ -316,7 +316,7 @@ def test_certify_space_retries_a_transient_not_found_after_create():
         certification_readback_max_attempts=2,
         certification_readback_retry_seconds=0.5,
         certification_readback_sleep=waits.append,
-    ).certify_space({"receivables": "space-1"})
+    ).certify_space({"sales": "space-1"})
 
     assert [call[0] for call in tags.calls] == ["get", "create", "get", "get"]
     assert waits == [0.5]
@@ -356,7 +356,7 @@ def test_certify_space_retries_a_transient_old_value_after_update():
         certification_readback_max_attempts=2,
         certification_readback_retry_seconds=0.5,
         certification_readback_sleep=waits.append,
-    ).certify_space({"receivables": "space-1"})
+    ).certify_space({"sales": "space-1"})
 
     assert [call[0] for call in tags.calls] == ["get", "update", "get", "get"]
     assert waits == [0.5]
@@ -365,7 +365,7 @@ def test_certify_space_retries_a_transient_old_value_after_update():
 def test_certify_space_is_a_noop_for_an_already_certified_space_but_reads_back():
     tags = _TagAssignments({("geniespaces", "space-1", "system.certification_status"): "certified"})
 
-    _production_operations_with_tags(tags).certify_space({"receivables": "space-1"})
+    _production_operations_with_tags(tags).certify_space({"sales": "space-1"})
 
     assert tags.calls == [
         ("get", "geniespaces", "space-1", "system.certification_status"),
@@ -395,7 +395,7 @@ def test_certify_space_retries_transient_readback_for_an_already_certified_space
         certification_readback_max_attempts=2,
         certification_readback_retry_seconds=0.5,
         certification_readback_sleep=waits.append,
-    ).certify_space({"receivables": "space-1"})
+    ).certify_space({"sales": "space-1"})
 
     assert [call[0] for call in tags.calls] == ["get", "get", "get"]
     assert not any(call[0] in {"create", "update"} for call in tags.calls)
@@ -409,7 +409,7 @@ def test_certify_space_propagates_a_non_not_found_sdk_failure():
 
     with pytest.raises(PermissionDenied, match="cannot manage tags"):
         _production_operations_with_tags(_DeniedTagAssignments()).certify_space(
-            {"receivables": "space-1"},
+            {"sales": "space-1"},
         )
 
 
@@ -442,7 +442,7 @@ def test_certification_readback_mismatch_is_a_partial_failure():
     ) == 1
     assert evidence.failed_stage == "certify_space"
     assert evidence.terminal_state == "partial_failed"
-    assert "RuntimeError: receivables: certification tag readback was not certified" in evidence.reason
+    assert "RuntimeError: sales: certification tag readback was not certified" in evidence.reason
     assert [call[0] for call in tags.calls] == ["get", "update", "get", "get"]
     assert waits == [0.5]
 
@@ -498,7 +498,7 @@ def test_certification_readback_not_found_exhaustion_is_a_partial_failure():
 
 def test_post_deploy_resolver_retries_a_stale_genie_listing_until_the_title_appears():
     """A successful bundle deploy can briefly precede list-spaces consistency."""
-    title = "Laboratório E2E — Governança de Recebíveis — 8fd8cc5d"
+    title = "Laboratório E2E — Governança de Vendas — 8fd8cc5d"
 
     class _Genie:
         def __init__(self):
@@ -564,8 +564,8 @@ class _TitleFile:
 
 def test_preflight_refuses_two_slugs_claiming_one_title_before_any_mutation():
     operations = _operations_with_desired_titles({
-        "risco/painel": "Painel de Recebíveis",
-        "compliance/painel": "Painel de Recebíveis",
+        "risco/painel": "Painel de Vendas",
+        "compliance/painel": "Painel de Vendas",
     })
     evidence = _evidence()
 
@@ -593,9 +593,9 @@ def test_the_same_title_in_two_different_kinds_is_allowed():
     operations = _operations_with_desired_titles({})
     operations._all_artifacts = lambda: [
         (resource_kind.GENIE_SPACE_KIND, "s_1", deploy_attempt.ROOT / "r.json",
-         _TitleFile("Recebíveis"), deploy_attempt.ROOT / "a.json"),
-        (resource_kind.DASHBOARD_KIND, "risco/recebiveis", deploy_attempt.ROOT / "r.json",
-         _TitleFile("Recebíveis"), deploy_attempt.ROOT / "a.json"),
+         _TitleFile("Vendas"), deploy_attempt.ROOT / "a.json"),
+        (resource_kind.DASHBOARD_KIND, "risco/vendas", deploy_attempt.ROOT / "r.json",
+         _TitleFile("Vendas"), deploy_attempt.ROOT / "a.json"),
     ]
 
     operations.preflight()  # does not raise

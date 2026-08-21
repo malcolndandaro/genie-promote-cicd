@@ -4,12 +4,12 @@ import { confirmPilotPromotion } from './promotion-helpers';
 // /whoami is needed on every page (header identity).
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/whoami', (route) =>
-    route.fulfill({ json: { email: 'malcoln@databricks.com', steward: 'pedro@databricks.com' } }),
+    route.fulfill({ json: { email: 'sample@example.com', steward: 'pedro@example.com' } }),
   );
 });
 
 const oneSpace = (route: import('@playwright/test').Route) =>
-  route.fulfill({ json: { resources: [{ id: 'sp1', title: 'Recebíveis', kind: 'genie_space', env: 'dev' }] } });
+  route.fulfill({ json: { resources: [{ id: 'sp1', title: 'Vendas', kind: 'genie_space', env: 'dev' }] } });
 
 test('lists the user spaces (OBO) as cards, each with a per-space promote action', async ({
   page,
@@ -22,9 +22,9 @@ test('lists the user spaces (OBO) as cards, each with a per-space promote action
 
   // The space renders as a card: kind badge + title + a per-space "Preparar promoção" button
   // (named with the space title so each card's action is distinct).
-  await expect(page.getByRole('heading', { name: 'Recebíveis', level: 3 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vendas', level: 3 })).toBeVisible();
   await expect(page.getByText('Genie Space', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Preparar promoção: Recebíveis' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Preparar promoção: Vendas' })).toBeEnabled();
 });
 
 test('the page header is compact and explains the governed promotion flow', async ({ page }) => {
@@ -48,30 +48,30 @@ test('the page header is compact and explains the governed promotion flow', asyn
 test('choosing and switching Spaces keeps one panel and resets it to the new Space', async ({ page }) => {
   await page.route('**/api/resources', (route) =>
     route.fulfill({
-      json: { resources: [{ id: 'sp1', title: 'Recebíveis', kind: 'genie_space', env: 'dev' }, { id: 'sp2', title: 'Cedentes', kind: 'genie_space', env: 'dev' }] },
+      json: { resources: [{ id: 'sp1', title: 'Vendas', kind: 'genie_space', env: 'dev' }, { id: 'sp2', title: 'Clientes', kind: 'genie_space', env: 'dev' }] },
     }),
   );
   await page.route('**/api/promotions**', (r) => r.fulfill({ json: { promotions: [] } }));
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
 
   // The panel is scoped to `.confirm` since the (disabled) card behind it repeats the space title.
   const panel = page.locator('.confirm');
-  await expect(panel.getByRole('heading', { name: 'Recebíveis', level: 3 })).toBeVisible();
+  await expect(panel.getByRole('heading', { name: 'Vendas', level: 3 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Confirmar promoção' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Preparar promoção: Recebíveis' })).toBeEnabled();
-  await expect(page.getByRole('button', { name: 'Preparar promoção: Cedentes' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Preparar promoção: Vendas' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Preparar promoção: Clientes' })).toBeEnabled();
 
   // Directly switching selection remounts the working panel (no stale declaration can leak).
-  await page.getByRole('button', { name: 'Preparar promoção: Cedentes' }).click();
-  await expect(panel.getByRole('heading', { name: 'Cedentes', level: 3 })).toBeVisible();
-  await expect(page.getByLabel('Nome do recurso em produção')).toHaveValue('Cedentes');
+  await page.getByRole('button', { name: 'Preparar promoção: Clientes' }).click();
+  await expect(panel.getByRole('heading', { name: 'Clientes', level: 3 })).toBeVisible();
+  await expect(page.getByLabel('Nome do recurso em produção')).toHaveValue('Clientes');
 
   // Cancelling releases the lock and drops the panel — no request was ever sent.
   await page.getByRole('button', { name: '← Escolher outro recurso' }).click();
   await expect(panel).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Preparar promoção: Recebíveis' })).toBeEnabled();
-  await expect(page.getByRole('button', { name: 'Preparar promoção: Cedentes' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Preparar promoção: Vendas' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Preparar promoção: Clientes' })).toBeEnabled();
 });
 
 test('confirming the panel shows a busy state while the promotion is in flight', async ({ page }) => {
@@ -80,7 +80,7 @@ test('confirming the panel shows a busy state while the promotion is in flight',
   // during the reviewing phase and the button never appears. Left failing to document the unreachable intent.
   await page.route('**/api/resources', (route) =>
     route.fulfill({
-      json: { resources: [{ id: 'sp1', title: 'Recebíveis', kind: 'genie_space', env: 'dev' }, { id: 'sp2', title: 'Cedentes', kind: 'genie_space', env: 'dev' }] },
+      json: { resources: [{ id: 'sp1', title: 'Vendas', kind: 'genie_space', env: 'dev' }, { id: 'sp2', title: 'Clientes', kind: 'genie_space', env: 'dev' }] },
     }),
   );
   await page.route('**/api/promotions**', (r) => r.fulfill({ json: { promotions: [] } }));
@@ -98,7 +98,7 @@ test('confirming the panel shows a busy state while the promotion is in flight',
     });
   });
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await confirmPilotPromotion(page);
 
   // The pipeline replaces the right-hand confirmation panel immediately; it never drops below the
@@ -111,15 +111,15 @@ test('confirming the panel shows a busy state while the promotion is in flight',
 
   // The confirm button goes busy; the OTHER space's card stays disabled (already was, on selection).
   await expect(page.getByRole('button', { name: 'Preparando revisão…' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Preparar promoção: Cedentes' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Preparar promoção: Clientes' })).toBeDisabled();
   release();
   await expect(page.getByText('Rascunho pronto:')).toBeVisible();
 });
 
 test('the Space status follows the active run instead of a stale deployed history snapshot', async ({ page }) => {
   const deployed = {
-    id: 'p-old', resource_id: 'sp1', resource_kind: 'genie_space', resource_title: 'Recebíveis',
-    requester_email: 'malcoln@databricks.com', current_phase: 'deployed', terminal: true,
+    id: 'p-old', resource_id: 'sp1', resource_kind: 'genie_space', resource_title: 'Vendas',
+    requester_email: 'sample@example.com', current_phase: 'deployed', terminal: true,
     created_at: '2026-07-16T10:00:00Z', updated_at: '2026-07-16T11:00:00Z',
   };
   const review = {
@@ -138,10 +138,10 @@ test('the Space status follows the active run instead of a stale deployed histor
   } }));
 
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await confirmPilotPromotion(page);
 
-  const row = page.locator('.dossier').filter({ hasText: 'Recebíveis' });
+  const row = page.locator('.dossier').filter({ hasText: 'Vendas' });
   await expect(row.locator('.dossier__standing').getByText('Aguardando aprovação da Plataforma')).toBeVisible();
   await expect(row.locator('.dossier__standing').getByText('Implantado em produção')).toHaveCount(0);
   await expect(page.locator('.working-panel').getByText('A publicação aguarda a decisão da Plataforma')).toBeVisible();
@@ -155,19 +155,19 @@ test('each space entry declares its dev origin in the register', async ({ page }
   // The register's column header declares the kind once for every entry, rather than repeating it
   // per row; the row itself carries the origin (these come from the dev authoring workspace).
   await expect(page.getByText('Genie Space', { exact: true })).toBeVisible();
-  const row = page.locator('.dossier').filter({ hasText: 'Recebíveis' });
+  const row = page.locator('.dossier').filter({ hasText: 'Vendas' });
   await expect(row.getByText('dev', { exact: true })).toBeVisible();
 });
 
 test('initial load opens the latest promotion instead of an older non-terminal PR', async ({ page }) => {
   const latest = {
-    id: 'promo-13', resource_id: 'sp1', resource_kind: 'genie_space', resource_title: 'Recebíveis',
-    requester_email: 'malcoln@databricks.com', pr_number: 13, pr_url: 'https://gh/pr/13',
+    id: 'promo-13', resource_id: 'sp1', resource_kind: 'genie_space', resource_title: 'Vendas',
+    requester_email: 'sample@example.com', pr_number: 13, pr_url: 'https://gh/pr/13',
     current_phase: 'deployed', terminal: true, created_at: '2026-07-16T10:00:00Z',
   };
   const stale = {
-    id: 'promo-2', resource_id: 'sp1', resource_kind: 'genie_space', resource_title: 'Recebíveis',
-    requester_email: 'malcoln@databricks.com', pr_number: 2, pr_url: 'https://gh/pr/2',
+    id: 'promo-2', resource_id: 'sp1', resource_kind: 'genie_space', resource_title: 'Vendas',
+    requester_email: 'sample@example.com', pr_number: 2, pr_url: 'https://gh/pr/2',
     current_phase: 'merged', terminal: false, created_at: '2026-07-10T10:00:00Z',
   };
   const review = {
@@ -219,7 +219,7 @@ test('a no-op promotion (already in prod) shows a "nada a promover" notice, no p
     }),
   );
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await confirmPilotPromotion(page);
 
   await expect(page.getByText('Nada a promover')).toBeVisible();
@@ -248,48 +248,48 @@ test('shows an error state with retry when /api/resources fails', async ({ page 
 
 test('search and status filter narrow the Space list without losing context', async ({ page }) => {
   await page.route('**/api/resources', (route) => route.fulfill({ json: { resources: [
-    { id: 'sp1', title: 'Recebíveis', kind: 'genie_space', env: 'dev' }, { id: 'sp2', title: 'Arranjos', kind: 'genie_space', env: 'dev' },
+    { id: 'sp1', title: 'Vendas', kind: 'genie_space', env: 'dev' }, { id: 'sp2', title: 'Produtos', kind: 'genie_space', env: 'dev' },
   ] } }));
   await page.route('**/api/promotions**', (route) => route.fulfill({ json: { promotions: [{
-    id: 'p1', resource_id: 'sp1', resource_kind: 'genie_space', resource_title: 'Recebíveis',
-    requester_email: 'ana@databricks.com', current_phase: 'open', terminal: false,
+    id: 'p1', resource_id: 'sp1', resource_kind: 'genie_space', resource_title: 'Vendas',
+    requester_email: 'ana@example.com', current_phase: 'open', terminal: false,
     created_at: '2026-07-16T10:00:00Z', updated_at: '2026-07-16T10:00:00Z',
   }] } }));
   await page.goto('/');
 
   await page.getByRole('textbox', { name: 'Buscar Space' }).fill('arr');
-  await expect(page.getByRole('heading', { name: 'Arranjos', level: 3 })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Recebíveis', level: 3 })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Produtos', level: 3 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vendas', level: 3 })).toHaveCount(0);
 
   await page.getByRole('textbox', { name: 'Buscar Space' }).fill('');
   await page.getByRole('combobox', { name: 'Filtrar por status' }).selectOption('open');
-  await expect(page.getByRole('heading', { name: 'Recebíveis', level: 3 })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Arranjos', level: 3 })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Vendas', level: 3 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Produtos', level: 3 })).toHaveCount(0);
 });
 
 test('direct Space switch clears an unsaved Público do Space', async ({ page }) => {
   await page.route('**/api/resources', (route) => route.fulfill({ json: { resources: [
-    { id: 'sp1', title: 'Recebíveis', kind: 'genie_space', env: 'dev' }, { id: 'sp2', title: 'Arranjos', kind: 'genie_space', env: 'dev' },
+    { id: 'sp1', title: 'Vendas', kind: 'genie_space', env: 'dev' }, { id: 'sp2', title: 'Produtos', kind: 'genie_space', env: 'dev' },
   ] } }));
   await page.route('**/api/promotions**', (route) => route.fulfill({ json: { promotions: [] } }));
   await page.route('**/api/principals**', (route) => route.fulfill({ json: { principals: [
     { type: 'group', id: 'g1', display: 'GestOps', email: null },
   ] } }));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await page.getByRole('combobox', { name: 'Usuário ou grupo' }).click();
   await page.getByRole('option', { name: /GestOps/ }).click();
   await expect(page.getByRole('button', { name: 'Confirmar promoção' })).toBeEnabled();
 
-  await page.getByRole('button', { name: 'Preparar promoção: Arranjos' }).click();
-  await expect(page.getByLabel('Nome do recurso em produção')).toHaveValue('Arranjos');
+  await page.getByRole('button', { name: 'Preparar promoção: Produtos' }).click();
+  await expect(page.getByLabel('Nome do recurso em produção')).toHaveValue('Produtos');
   await expect(page.getByRole('button', { name: 'Confirmar promoção' })).toBeDisabled();
 });
 
 test('Prod to Dev export is contextual and only enabled after a deployed version exists', async ({ page }) => {
   const deployed = {
-    id: 'p-live', resource_id: 'sp1', resource_kind: 'genie_space', resource_title: 'Recebíveis',
-    requester_email: 'ana@databricks.com', pr_number: 12, pr_url: 'https://gh/pr/12',
+    id: 'p-live', resource_id: 'sp1', resource_kind: 'genie_space', resource_title: 'Vendas',
+    requester_email: 'ana@example.com', pr_number: 12, pr_url: 'https://gh/pr/12',
     current_phase: 'deployed', terminal: true,
     created_at: '2026-07-15T10:00:00Z', updated_at: '2026-07-15T11:00:00Z',
   };
@@ -306,7 +306,7 @@ test('Prod to Dev export is contextual and only enabled after a deployed version
     audit: [],
   } }));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
 
   const exportButton = page.getByRole('button', { name: 'Exportar versão Prod para Dev' });
   await expect(exportButton).toBeEnabled();
@@ -320,7 +320,7 @@ test('author journey has no document-level horizontal overflow on mobile', async
   await page.route('**/api/resources', oneSpace);
   await page.route('**/api/promotions**', (route) => route.fulfill({ json: { promotions: [] } }));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await expect(page.getByText('Revisar e solicitar promoção', { exact: false })).toBeVisible();
   const sizes = await page.evaluate(() => ({ width: document.documentElement.clientWidth,
     scrollWidth: document.documentElement.scrollWidth }));

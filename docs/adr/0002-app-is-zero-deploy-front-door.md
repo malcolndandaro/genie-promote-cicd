@@ -15,7 +15,7 @@ long-running service and recreate the ~$20k/mo idle-Apps cost Acme is cutting.
 - The App must be **scale-to-zero and thin** — a management/promotion surface, not
   a deployer and not a Genie-authoring rebuild.
 - The PR is **real and human-approved** — "the agent only removes the typing"
-  (the framing Davi accepted). Versioned, auditable, defensible.
+  (the framing the gatekeeper accepted). Versioned, auditable, defensible.
 - The App proxies *both* human roles (author requests + reads findings; steward
   approves) so non-technical users never touch GitHub — but GitHub remains the
   system of record.

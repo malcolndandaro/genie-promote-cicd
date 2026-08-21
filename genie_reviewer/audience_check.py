@@ -11,7 +11,7 @@ from collections.abc import Callable
 from audience_spec import AudienceSpec
 
 _SELECT_OK = {"SELECT", "ALL_PRIVILEGES"}
-_CITATION = "CERC › Público do Space › AUDIENCE-01"
+_CITATION = "Governança de Acesso › Público do Space › AUDIENCE-01"
 
 
 def _can_select(assignments: list[dict], principal: str) -> bool:
@@ -143,8 +143,8 @@ def check_audience(
                     "table": full_name, "principal": principal.name, "citation": _CITATION,
                     "message": (
                         f"'{principal.name}' ainda não tem SELECT em {full_name}; "
-                        "a promoção pode seguir, mas o acesso aos dados deve ser solicitado pela fila Terraform da CERC"
+                        "a promoção pode seguir, mas o acesso aos dados deve ser solicitado pela fila Terraform da organização"
                     ),
-                    "suggestion": "Abra ou acompanhe a solicitação de acesso no processo Terraform da CERC.",
+                    "suggestion": "Abra ou acompanhe a solicitação de acesso no processo Terraform da organização.",
                 })
     return findings

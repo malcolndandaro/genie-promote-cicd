@@ -4,7 +4,7 @@
 
 ## Context
 
-The pilot runs on GitHub and GitHub Actions, while CERC may later choose Azure DevOps. A generic
+The pilot runs on GitHub and GitHub Actions, while the org may later choose Azure DevOps. A generic
 `CICDProvider` interface looks future-friendly, but there is only one production provider today.
 Designing Azure-shaped methods without an Azure implementation would expose guesses as interface
 and make the module shallower, not more portable.

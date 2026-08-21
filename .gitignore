@@ -39,3 +39,4 @@ web-next/
 # Playwright MCP artifacts
 .playwright-mcp/
 worktrees/
+genie-promote-ui/

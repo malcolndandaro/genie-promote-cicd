@@ -12,7 +12,7 @@ So the area is a CLOSED SET, validated at every boundary:
 
 Config-driven (ADR-0004): the set itself is deployment configuration, not code. `APP_BUSINESS_AREAS`
 overrides it as JSON (`[{"key": "...", "label": "..."}]`) so a fork files resources under its own
-org's areas without editing this module. The default below is CERC's.
+org's areas without editing this module. The default below is a sample set.
 
 Pure and I/O-free — importable by the app, the CI scripts and the deploy alike.
 """
@@ -45,7 +45,7 @@ class BusinessArea:
             raise ValueError(f"business area {self.key!r} requires a label")
 
 
-# CERC's areas. Sample configuration, not a binding: a fork sets APP_BUSINESS_AREAS instead.
+# the org's areas. Sample configuration, not a binding: a fork sets APP_BUSINESS_AREAS instead.
 _DEFAULT_AREAS = (
     BusinessArea("risco", "Risco"),
     BusinessArea("compliance", "Compliance"),
@@ -105,11 +105,11 @@ def get(key: "str | None") -> BusinessArea:
 def resource_name(title: str) -> str:
     """Derive a path-safe resource NAME from a human production title.
 
-    `Painel de Recebíveis — Volume por Bandeira` -> `painel_de_recebiveis_volume_por_bandeira`.
+    `Análise de Vendas por Região` -> `analise_de_vendas_por_regiao`.
 
     This is the second half of a nested slug (`<area>/<name>`), so it must satisfy the same
     constraints as an area key: it becomes a git branch segment and part of a DABs resource key.
-    Accents are folded rather than stripped (`Recebíveis` -> `recebiveis`) so the name stays readable
+    Accents are folded rather than stripped (`Região` -> `regiao`) so the name stays readable
     to a Portuguese-speaking author browsing the repo, which is the whole reason the layout is
     human-meaningful instead of id-based.
 

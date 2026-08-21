@@ -6,9 +6,9 @@ import { parseInline, parseBlocks } from './components/Markdown.svelte';
 
 describe('parseInline', () => {
   it('splits bold and inline code, keeping surrounding text', () => {
-    expect(parseInline('use `prod_recebiveis`, **não** dev')).toEqual([
+    expect(parseInline('use `prod_vendas`, **não** dev')).toEqual([
       { kind: 'text', value: 'use ' },
-      { kind: 'code', value: 'prod_recebiveis' },
+      { kind: 'code', value: 'prod_vendas' },
       { kind: 'text', value: ', ' },
       { kind: 'bold', value: 'não' },
       { kind: 'text', value: ' dev' },
@@ -52,7 +52,7 @@ describe('parseBlocks', () => {
   });
 
   it('renders the KA-style answer shape (bold headings + numbered list + code)', () => {
-    const src = '**Conformidade:** catálogo `prod_recebiveis` ok.\n\n**Atenção:**\n1. **Benchmark**: mín 2\n2. **Grants**: SELECT';
+    const src = '**Conformidade:** catálogo `prod_vendas` ok.\n\n**Atenção:**\n1. **Benchmark**: mín 2\n2. **Grants**: SELECT';
     const b = parseBlocks(src);
     expect(b.map((x) => x.type)).toEqual(['p', 'p', 'ol']);
     expect((b[2] as { items: unknown[] }).items).toHaveLength(2);

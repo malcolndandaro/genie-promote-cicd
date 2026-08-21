@@ -55,10 +55,10 @@ def test_whoami_reflects_forwarded_identity(monkeypatch):
     monkeypatch.delenv("APP_STEWARD", raising=False)
     monkeypatch.delenv("APP_DEV_HOST", raising=False)
     _fake_config(monkeypatch, "https://prod.example.com/")  # trailing slash -> whoami strips it
-    r = client.get("/whoami", headers={"x-forwarded-email": "malcoln@x"})
+    r = client.get("/whoami", headers={"x-forwarded-email": "sample@x"})
     assert r.status_code == 200
     body = r.json()
-    assert body["email"] == "malcoln@x"
+    assert body["email"] == "sample@x"
     assert body["is_admin"] is False
     assert "steward" not in body
     assert "is_steward" not in body
@@ -97,7 +97,7 @@ def test_whoami_repo_url_defaults_when_unset(monkeypatch):
     # Config-driven with a safe default (ADR-0004): no APP_REPO_URL -> the accelerator's own repo.
     monkeypatch.delenv("APP_REPO_URL", raising=False)
     body = client.get("/whoami", headers={"x-forwarded-email": "m@x"}).json()
-    assert body["repo_url"] == "https://github.com/malcolndandaro/genie-promote-cicd"
+    assert body["repo_url"] == "https://github.com/example-org/genie-promote-cicd"
 
 
 def test_whoami_dev_host_reflects_env(monkeypatch):
@@ -112,12 +112,12 @@ def test_spaces_threads_proxy_header_token(monkeypatch):
 
     def fake_list_spaces(profile=None, *, client=None, user_token=None):
         captured["user_token"] = user_token
-        return [{"space_id": "abc", "title": "Recebíveis"}]
+        return [{"space_id": "abc", "title": "Vendas"}]
 
     monkeypatch.setattr(engine_api.app_logic, "list_spaces", fake_list_spaces)
     r = client.get("/spaces", headers={"x-forwarded-access-token": "tok-proxy"})
     assert r.status_code == 200
-    assert r.json() == {"spaces": [{"space_id": "abc", "title": "Recebíveis"}]}
+    assert r.json() == {"spaces": [{"space_id": "abc", "title": "Vendas"}]}
     assert captured["user_token"] == "tok-proxy"
 
 
@@ -204,20 +204,20 @@ def test_prod_spaces_requires_a_token():
 
 def test_prod_spaces_returns_id_and_title(monkeypatch):
     monkeypatch.setattr(engine_api.app_logic, "list_prod_spaces",
-                        lambda: [{"space_id": "a", "title": "Recebíveis"},
+                        lambda: [{"space_id": "a", "title": "Vendas"},
                                  {"space_id": "b", "title": "Outro Espaço"}])
     r = client.get("/prod-spaces", headers={"x-forwarded-access-token": "tok"})
     assert r.status_code == 200
-    assert r.json() == {"spaces": [{"space_id": "a", "title": "Recebíveis"},
+    assert r.json() == {"spaces": [{"space_id": "a", "title": "Vendas"},
                                    {"space_id": "b", "title": "Outro Espaço"}]}
 
 
 def test_prod_spaces_filters_by_title_case_insensitively(monkeypatch):
     monkeypatch.setattr(engine_api.app_logic, "list_prod_spaces",
-                        lambda: [{"space_id": "a", "title": "Recebíveis"},
+                        lambda: [{"space_id": "a", "title": "Vendas"},
                                  {"space_id": "b", "title": "Outro Espaço"}])
-    r = client.get("/prod-spaces", params={"q": "receb"}, headers={"x-forwarded-access-token": "tok"})
-    assert r.json() == {"spaces": [{"space_id": "a", "title": "Recebíveis"}]}
+    r = client.get("/prod-spaces", params={"q": "vend"}, headers={"x-forwarded-access-token": "tok"})
+    assert r.json() == {"spaces": [{"space_id": "a", "title": "Vendas"}]}
 
 
 def test_principals_requires_a_token():
@@ -279,11 +279,11 @@ def test_review_threads_token_and_returns_ui_fields(monkeypatch):
         return dict(_FAKE_REVIEW)
 
     monkeypatch.setattr(engine_api.app_logic, "review_space", fake_review_space)
-    r = client.post("/review", json=_body("01f16e83"),
+    r = client.post("/review", json=_body("01ef0000"),
                     headers={"x-forwarded-access-token": "tok-r"})
     assert r.status_code == 200
     body = r.json()
-    assert captured == {"space_id": "01f16e83", "user_token": "tok-r"}
+    assert captured == {"space_id": "01ef0000", "user_token": "tok-r"}
     assert set(body.keys()) == {
         "findings", "gate", "eval", "timeline", "allowlist_violations", "audience_spec"
     }
@@ -309,7 +309,7 @@ def test_review_threads_declared_audience_spec_into_the_engine(monkeypatch):
         return out
 
     monkeypatch.setattr(engine_api.app_logic, "review_space", fake_review_space)
-    r = client.post("/review", json={"space_id": "01f16e83", "audience_spec": _AUDIENCE_SPEC_WIRE},
+    r = client.post("/review", json={"space_id": "01ef0000", "audience_spec": _AUDIENCE_SPEC_WIRE},
                     headers={"x-forwarded-access-token": "tok-r"})
     assert r.status_code == 200
     assert captured["audience_spec_"] is not None
@@ -347,7 +347,7 @@ def test_review_without_audience_spec_is_rejected(monkeypatch):
     monkeypatch.setattr(
         engine_api.app_logic, "review_space",
         lambda *a, **k: (_ for _ in ()).throw(AssertionError("invalid input reached engine")))
-    r = client.post("/review", json={"space_id": "01f16e83"},
+    r = client.post("/review", json={"space_id": "01ef0000"},
                     headers={"x-forwarded-access-token": "tok-r"})
     assert r.status_code == 422
 
@@ -366,7 +366,7 @@ def test_review_threads_fixed_cicd_ka_into_the_engine(monkeypatch):
         return dict(_FAKE_REVIEW)
 
     monkeypatch.setattr(engine_api.app_logic, "review_space", fake_review_space)
-    r = client.post("/review", json=_body("01f16e83"),
+    r = client.post("/review", json=_body("01ef0000"),
                     headers={"x-forwarded-access-token": "tok-r"})
     assert r.status_code == 200
     assert captured["ka_endpoints"] == [
@@ -383,7 +383,7 @@ def test_review_passes_empty_ka_when_cicd_endpoint_unset(monkeypatch):
         return dict(_FAKE_REVIEW)
 
     monkeypatch.setattr(engine_api.app_logic, "review_space", fake_review_space)
-    r = client.post("/review", json=_body("01f16e83"),
+    r = client.post("/review", json=_body("01ef0000"),
                     headers={"x-forwarded-access-token": "tok-r"})
     assert r.status_code == 200
     assert captured["ka_endpoints"] == []
@@ -450,10 +450,10 @@ def test_rehydrate_create_returns_new_space_id(monkeypatch):
 
     monkeypatch.setattr(engine_api.rehydrate_mod, "rehydrate_space", fake_rehydrate)
     r = client.post("/rehydrate",
-                    json={"source_prod_space_id": "prod-1", "mode": "create", "title": "Recebíveis (dev)"},
+                    json={"source_prod_space_id": "prod-1", "mode": "create", "title": "Vendas (dev)"},
                     headers={"x-forwarded-access-token": "tok"})
     assert r.status_code == 200
-    assert r.json() == {"space_id": "new-dev-id", "mode": "create", "title": "Recebíveis (dev)"}
+    assert r.json() == {"space_id": "new-dev-id", "mode": "create", "title": "Vendas (dev)"}
 
 
 def test_rehydrate_overwrite_passes_dev_space_id_and_promotion_id(monkeypatch):
@@ -478,7 +478,7 @@ def test_rehydrate_overwrite_passes_dev_space_id_and_promotion_id(monkeypatch):
 
 def _mk_promotion(store):
     return store.create_promotion(
-        resource_id="dev-src", resource_kind="genie_space", resource_title="Recebíveis",
+        resource_id="dev-src", resource_kind="genie_space", resource_title="Vendas",
         requester_email="ana@x", branch="promote/x", current_phase="deployed", live_status=None,
         change_provider="github", external_id="7", external_url="https://gh/change/7",
         audience_spec=_AUDIENCE_SPEC_WIRE)
@@ -543,7 +543,7 @@ def test_rehydrate_auto_resolves_promotion_id_by_resource_id_when_omitted(monkey
     # itself so that flow stays auditable without the client knowing what a promotion_id is.
     _verify_as(monkeypatch, {"tok": "ana@x"})
     p = store.create_promotion(
-        resource_id="prod-1", resource_kind="genie_space", resource_title="Recebíveis",
+        resource_id="prod-1", resource_kind="genie_space", resource_title="Vendas",
         requester_email="ana@x", branch="promote/x", current_phase="deployed", live_status=None,
         change_provider="github", external_id="9", external_url="https://gh/change/9",
         audience_spec=_AUDIENCE_SPEC_WIRE)
@@ -622,7 +622,7 @@ def test_rehydrate_threads_table_mapping(monkeypatch):
             space_id="new-dev-id", mode="create", title=title, warehouse_id="wh-1")
 
     monkeypatch.setattr(engine_api.rehydrate_mod, "rehydrate_space", fake_rehydrate)
-    mapping = {"prod_recebiveis.diamond.fato_recebiveis": "dev_recebiveis.diamond.custom_name"}
+    mapping = {"prod_vendas.diamond.fato_vendas": "dev_vendas.diamond.custom_name"}
     r = client.post("/rehydrate", json={
         "source_prod_space_id": "prod-1", "mode": "create", "table_mapping": mapping,
     }, headers={"x-forwarded-access-token": "tok"})
@@ -662,7 +662,7 @@ def test_rehydrate_table_mapping_refusal_maps_to_400_not_502(monkeypatch):
 
     monkeypatch.setattr(engine_api.rehydrate_mod, "rehydrate_space", boom)
     r = client.post("/rehydrate", json={"source_prod_space_id": "prod-1", "mode": "create",
-                                        "table_mapping": {"prod_recebiveis.a.b": "prod_recebiveis.a.c"}},
+                                        "table_mapping": {"prod_vendas.a.b": "prod_vendas.a.c"}},
                     headers={"x-forwarded-access-token": "tok"})
     assert r.status_code == 400
     assert "catálogo de produção" in r.json()["detail"]
@@ -682,17 +682,17 @@ def test_rehydrate_preview_returns_title_and_tables(monkeypatch):
     def fake_preview(space_id, *, identity):
         assert space_id == "prod-1"
         assert identity.user_name == "ana@x"  # the VERIFIED identity, not a header
-        return {"title": "Recebíveis", "tables": [
-            {"source": "prod_recebiveis.diamond.fato_recebiveis",
-             "default_target": "dev_recebiveis.diamond.fato_recebiveis", "dev_suggestions": []},
+        return {"title": "Vendas", "tables": [
+            {"source": "prod_vendas.diamond.fato_vendas",
+             "default_target": "dev_vendas.diamond.fato_vendas", "dev_suggestions": []},
         ]}
 
     monkeypatch.setattr(engine_api.rehydrate_mod, "preview_rehydrate", fake_preview)
     r = client.get("/rehydrate/preview", params={"space_id": "prod-1"},
                    headers={"x-forwarded-access-token": "tok"})
     assert r.status_code == 200
-    assert r.json()["title"] == "Recebíveis"
-    assert r.json()["tables"][0]["default_target"] == "dev_recebiveis.diamond.fato_recebiveis"
+    assert r.json()["title"] == "Vendas"
+    assert r.json()["tables"][0]["default_target"] == "dev_vendas.diamond.fato_vendas"
 
 
 def test_rehydrate_preview_access_denied_maps_to_403(monkeypatch):
@@ -720,9 +720,9 @@ def test_promote_preview_returns_title_and_tables(monkeypatch):
 
     def fake_preview(space_id, *, user_token, kind="genie_space"):
         captured.update(space_id=space_id, user_token=user_token, kind=kind)
-        return {"title": "Recebíveis", "tables": [
-            {"source": "dev_recebiveis.diamond.fato_recebiveis",
-             "default_target": "prod_recebiveis.diamond.fato_recebiveis"},
+        return {"title": "Vendas", "tables": [
+            {"source": "dev_vendas.diamond.fato_vendas",
+             "default_target": "prod_vendas.diamond.fato_vendas"},
         ]}
 
     monkeypatch.setattr(engine_api.app_logic, "preview_promotion", fake_preview)
@@ -731,8 +731,8 @@ def test_promote_preview_returns_title_and_tables(monkeypatch):
     assert r.status_code == 200
     # the token, never a header identity; and the kind defaults to Genie for a `space_id` caller
     assert captured == {"space_id": "dev-1", "user_token": "tok-p", "kind": "genie_space"}
-    assert r.json()["title"] == "Recebíveis"
-    assert r.json()["tables"][0]["default_target"] == "prod_recebiveis.diamond.fato_recebiveis"
+    assert r.json()["title"] == "Vendas"
+    assert r.json()["tables"][0]["default_target"] == "prod_vendas.diamond.fato_vendas"
 
 
 def test_promote_preview_access_denied_maps_to_403(monkeypatch):
@@ -903,41 +903,41 @@ def test_promote_status_github_error_maps_to_503(monkeypatch):
 
 def test_with_prod_space_id_omits_when_not_deployed(monkeypatch):
     monkeypatch.setattr(engine_api.app_logic, "list_prod_spaces",
-                        lambda *a, **k: [{"space_id": "p1", "title": "Recebíveis"}])
-    status = engine_api._with_prod_space_id({"phase": "open"}, "Recebíveis")
+                        lambda *a, **k: [{"space_id": "p1", "title": "Vendas"}])
+    status = engine_api._with_prod_space_id({"phase": "open"}, "Vendas")
     assert "prod_space_id" not in status
 
 
 def test_with_prod_space_id_omits_when_no_resource_title(monkeypatch):
     monkeypatch.setattr(engine_api.app_logic, "list_prod_spaces",
-                        lambda *a, **k: [{"space_id": "p1", "title": "Recebíveis"}])
+                        lambda *a, **k: [{"space_id": "p1", "title": "Vendas"}])
     status = engine_api._with_prod_space_id({"phase": "deployed"}, None)
     assert "prod_space_id" not in status
 
 
 def test_with_prod_space_id_none_status_passes_through():
-    assert engine_api._with_prod_space_id(None, "Recebíveis") is None
+    assert engine_api._with_prod_space_id(None, "Vendas") is None
 
 
 def test_with_prod_space_id_resolves_on_unique_match(monkeypatch):
     monkeypatch.setattr(engine_api.app_logic, "list_prod_spaces", lambda *a, **k: [
-        {"space_id": "prod-abc", "title": "Recebíveis"}, {"space_id": "prod-xyz", "title": "Outro"}])
-    status = engine_api._with_prod_space_id({"phase": "deployed"}, "Recebíveis")
+        {"space_id": "prod-abc", "title": "Vendas"}, {"space_id": "prod-xyz", "title": "Outro"}])
+    status = engine_api._with_prod_space_id({"phase": "deployed"}, "Vendas")
     assert status["prod_space_id"] == "prod-abc"
 
 
 def test_with_prod_space_id_omits_on_duplicate_title(monkeypatch):
     # NEVER guesses: two live prod Spaces sharing the same title -> omit, don't pick one.
     monkeypatch.setattr(engine_api.app_logic, "list_prod_spaces", lambda *a, **k: [
-        {"space_id": "prod-a", "title": "Recebíveis"}, {"space_id": "prod-b", "title": "Recebíveis"}])
-    status = engine_api._with_prod_space_id({"phase": "deployed"}, "Recebíveis")
+        {"space_id": "prod-a", "title": "Vendas"}, {"space_id": "prod-b", "title": "Vendas"}])
+    status = engine_api._with_prod_space_id({"phase": "deployed"}, "Vendas")
     assert "prod_space_id" not in status
 
 
 def test_with_prod_space_id_omits_on_no_match(monkeypatch):
     monkeypatch.setattr(engine_api.app_logic, "list_prod_spaces",
                         lambda *a, **k: [{"space_id": "prod-a", "title": "Outro Espaço"}])
-    status = engine_api._with_prod_space_id({"phase": "deployed"}, "Recebíveis")
+    status = engine_api._with_prod_space_id({"phase": "deployed"}, "Vendas")
     assert "prod_space_id" not in status
 
 
@@ -946,13 +946,13 @@ def test_with_prod_space_id_degrades_on_list_prod_spaces_error(monkeypatch):
         raise RuntimeError("prod unreachable")
 
     monkeypatch.setattr(engine_api.app_logic, "list_prod_spaces", boom)
-    status = engine_api._with_prod_space_id({"phase": "deployed"}, "Recebíveis")
+    status = engine_api._with_prod_space_id({"phase": "deployed"}, "Vendas")
     assert "prod_space_id" not in status  # best-effort deep-link never breaks the status read
 
 
 def test_promote_status_endpoint_embeds_prod_space_id_when_deployed(monkeypatch, store):
     monkeypatch.setattr(engine_api.app_logic, "request_promotion", _fake_promote(number=9))
-    client.post("/api/promote", json=_body("s1", resource_title="Recebíveis"),
+    client.post("/api/promote", json=_body("s1", resource_title="Vendas"),
                 headers={"x-forwarded-access-token": "tok", "x-forwarded-email": "ana@x"})
     captured = {}
 
@@ -970,7 +970,7 @@ def test_promote_status_endpoint_embeds_prod_space_id_when_deployed(monkeypatch,
 
     monkeypatch.setattr(engine_api.app_logic, "promotion_status", fake_status)
     monkeypatch.setattr(engine_api.app_logic, "list_prod_spaces",
-                        lambda *a, **k: [{"space_id": "prod-999", "title": "Recebíveis"}])
+                        lambda *a, **k: [{"space_id": "prod-999", "title": "Vendas"}])
     r = client.get("/api/promote/9/status")
     assert r.status_code == 200 and r.json()["prod_space_id"] == "prod-999"
     assert captured["approved_revisions"] == {
@@ -984,11 +984,11 @@ def test_promotion_detail_resolves_prod_space_id_from_cached_status(monkeypatch,
     still has to run at READ time (not only on the live poll), since a cached blob may predate this
     field entirely, or the promotion may never be polled again once terminal."""
     monkeypatch.setattr(engine_api.app_logic, "request_promotion", _fake_promote(number=11))
-    pid = client.post("/api/promote", json=_body("s1", resource_title="Recebíveis"),
+    pid = client.post("/api/promote", json=_body("s1", resource_title="Vendas"),
                       headers={"x-forwarded-access-token": "tok", "x-forwarded-email": "ana@x"}).json()["promotion_id"]
     store.update_cache(pid, current_phase="deployed", live_status={"phase": "deployed"}, terminal=True)
     monkeypatch.setattr(engine_api.app_logic, "list_prod_spaces",
-                        lambda *a, **k: [{"space_id": "prod-777", "title": "Recebíveis"}])
+                        lambda *a, **k: [{"space_id": "prod-777", "title": "Vendas"}])
     body = client.get(f"/api/promotions/{pid}").json()
     assert body["live_status"]["prod_space_id"] == "prod-777"
 
@@ -1028,12 +1028,12 @@ def _fake_promote(review_gate="success", number=7):
 
 def test_promote_persists_promotion_snapshot_and_requested_event(monkeypatch, store):
     monkeypatch.setattr(engine_api.app_logic, "request_promotion", _fake_promote())
-    r = client.post("/api/promote", json=_body("s1", resource_title="Recebíveis"),
+    r = client.post("/api/promote", json=_body("s1", resource_title="Vendas"),
                     headers={"x-forwarded-access-token": "tok", "x-forwarded-email": "ana@x"})
     assert r.status_code == 200
     pid = r.json()["promotion_id"]
     p = store.get_promotion(pid)
-    assert p.external_id == "7" and p.resource_title == "Recebíveis" and p.requester_email == "ana@x"
+    assert p.external_id == "7" and p.resource_title == "Vendas" and p.requester_email == "ana@x"
     assert p.change_provider == "github" and p.external_id == "7"
     assert p.content_revision == "b" * 64 and p.engine_revision == "a" * 40
     assert store.latest_snapshot(pid).gate_conclusion == "success"
@@ -1079,7 +1079,7 @@ def test_promote_without_audience_spec_is_rejected(monkeypatch, store):
 
 # --- G7: the declared prod name + table de-para thread into request_promotion + persist ----------
 
-_TABLE_MAPPING_WIRE = {"dev_recebiveis.diamond.dim_cedente": "prod_recebiveis.diamond.dim_cedente_v2"}
+_TABLE_MAPPING_WIRE = {"dev_vendas.diamond.dim_cliente": "prod_vendas.diamond.dim_cliente_v2"}
 
 
 def test_promote_threads_prod_title_and_table_mapping_to_the_engine(monkeypatch, store):
@@ -1095,10 +1095,10 @@ def test_promote_threads_prod_title_and_table_mapping_to_the_engine(monkeypatch,
     monkeypatch.setattr(engine_api.app_logic, "request_promotion", fake_request_promotion)
     r = client.post(
         "/api/promote",
-        json=_body("s1", resource_title="Recebíveis PROD", table_mapping=_TABLE_MAPPING_WIRE),
+        json=_body("s1", resource_title="Vendas PROD", table_mapping=_TABLE_MAPPING_WIRE),
                     headers={"x-forwarded-access-token": "tok", "x-forwarded-email": "ana@x"})
     assert r.status_code == 200
-    assert captured == {"resource_title": "Recebíveis PROD", "table_mapping": _TABLE_MAPPING_WIRE}
+    assert captured == {"resource_title": "Vendas PROD", "table_mapping": _TABLE_MAPPING_WIRE}
 
 
 def test_promote_persists_the_declared_table_mapping(monkeypatch, store):
@@ -1149,24 +1149,24 @@ def test_promote_rerequest_updates_the_stored_declarations(monkeypatch, store):
     monkeypatch.setattr(engine_api.app_logic, "request_promotion",
                         _fake_request_promotion_echoing_audience(7))
     h = {"x-forwarded-access-token": "tok", "x-forwarded-email": "ana@x"}
-    pid = client.post("/api/promote", json=_body("s1", resource_title="Recebíveis v1"),
+    pid = client.post("/api/promote", json=_body("s1", resource_title="Vendas v1"),
                       headers=h).json()["promotion_id"]
-    assert store.get_promotion(pid).resource_title == "Recebíveis v1"
+    assert store.get_promotion(pid).resource_title == "Vendas v1"
 
     r2 = client.post("/api/promote", json={
-        "space_id": "s1", "resource_title": "Recebíveis v2",
+        "space_id": "s1", "resource_title": "Vendas v2",
         "audience_spec": _AUDIENCE_SPEC_WIRE, "table_mapping": _TABLE_MAPPING_WIRE}, headers=h)
     assert r2.json()["promotion_id"] == pid  # same Promotion (1:1 with the PR)
 
     p = store.get_promotion(pid)
-    assert p.resource_title == "Recebíveis v2"
+    assert p.resource_title == "Vendas v2"
     assert p.audience_spec == _AUDIENCE_SPEC_WIRE
     assert p.table_mapping == _TABLE_MAPPING_WIRE
 
     # the Steward-facing recovery payload echoes the UPDATED declarations, not the first round's
     detail = client.get(f"/api/promotions/{pid}",
                         headers={"x-forwarded-access-token": "tok"}).json()
-    assert detail["promotion"]["resource_title"] == "Recebíveis v2"
+    assert detail["promotion"]["resource_title"] == "Vendas v2"
     assert detail["promotion"]["audience_spec"] == _AUDIENCE_SPEC_WIRE
     assert detail["promotion"]["table_mapping"] == _TABLE_MAPPING_WIRE
 
@@ -1366,7 +1366,7 @@ def _mk_promotion_with_phase(store, *, external_id, resource_id="s1", phase, req
     # The filter under test only looks at `current_phase` — the endpoint's own `terminal` field
     # isn't part of its logic, so no need to force it here.
     return store.create_promotion(
-        resource_id=resource_id, resource_kind="genie_space", resource_title="Recebíveis",
+        resource_id=resource_id, resource_kind="genie_space", resource_title="Vendas",
         requester_email=requester, branch="promote/x", current_phase=phase,
         live_status={"phase": phase}, change_provider="github", external_id=str(external_id),
         external_url=f"https://gh/change/{external_id}", audience_spec=_AUDIENCE_SPEC_WIRE)
@@ -1422,7 +1422,7 @@ def test_status_read_reconciles_and_caches(monkeypatch, store):
         "pr_url": "https://gh/pr/6", "phase": "open"})
     # github_app_factory only fires if a merge/approval identity is needed; provide a fake.
     monkeypatch.setattr(engine_api.app_logic, "github_app_factory",
-                        lambda *a, **k: type("G", (), {"audit_facts": lambda self, n: {"review_approver": "PSPedro176"}})())
+                        lambda *a, **k: type("G", (), {"audit_facts": lambda self, n: {"review_approver": "octocat"}})())
     r = client.get("/api/promote/6/status")
     assert r.status_code == 200 and r.json()["phase"] == "open"
     types = [e.event_type for e in store.list_audit_events(pid)]

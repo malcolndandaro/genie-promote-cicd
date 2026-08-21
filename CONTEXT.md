@@ -123,7 +123,7 @@ so a family of terms exists for how the app reaches across that boundary safely.
   preserves owners, technical identities and unrelated ACLs.
 - **AUDIENCE-01** — the deterministic, validation-only check of whether every AudienceSpec principal
   has effective `SELECT` on every rendered production table. Missing `SELECT` is informational and
-  points to CERC's Terraform access queue; it never blocks promotion. Invalid tables/principals
+  points to the org's Terraform access queue; it never blocks promotion. Invalid tables/principals
   block preflight, while inability to query the grants API is an operational failure, not an author
   finding. There is no static baseline consumer group.
 - **Technical Space access** — app, dev-transport and CI identities receive the minimum technical

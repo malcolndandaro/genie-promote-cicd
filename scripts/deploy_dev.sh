@@ -6,7 +6,7 @@
 # `deploy.yml` workflow (gated behind PR review + the Steward's Environment approval, per ADR-0002's
 # SoD model; it runs `scripts/build_promote_app.sh` before `bundle deploy -t prod`). Dev now only
 # carries the `setup` seed job, so this wrapper is just a thin render-then-deploy convenience. Pass
-# extra bundle flags through, e.g. `deploy_dev.sh -p cerc-mlops-dev`.
+# extra bundle flags through, e.g. `deploy_dev.sh -p example-dev`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

@@ -77,7 +77,7 @@ command:
   - engine_api/run.py
 env:
   - name: APP_DOMAIN
-    value: "recebiveis"
+    value: "vendas"
   # Config-driven Admin (Platform) set: who may reach the admin console (rules, prompt, KAs, roles,
   # audit) + see ALL promotions (cross-user governance view). Comma-separated; NO hardcoded binding
   # (ADR-0004) — a new customer sets their own. This is the ONLY authz role the app enforces: all
@@ -85,12 +85,12 @@ env:
   # (R1 — "Steward" is retired as an app role; APP_STEWARD/APP_STEWARDS no longer read). This is the
   # bootstrap fallback only — once any role is configured in the Lakebase store, the store wins.
   - name: APP_ADMINS
-    value: "malcoln.dandaro@databricks.com"
+    value: "admin@example.com"
   # S9b (repo split): the promotion PR target. Bot opens promote/<slug> PRs HERE, not in the app
   # repo — the content repo receives promotions (D9). Overrides app_logic.GH_REPO's default
-  # (malcolndandaro/genie-promote-cicd). Config-driven (ADR-0004); a fork sets its own content repo.
+  # (example-org/genie-promote-cicd). Config-driven (ADR-0004); a fork sets its own content repo.
   - name: APP_GH_REPO
-    value: "malcolndandaro/genie-spaces-content"
+    value: "example-org/genie-spaces-content"
   # NOTE: the GitHub icon's target is config-driven (ADR-0004) via APP_REPO_URL, which defaults in the
   # backend (`engine_api/main.py:_repo_url`) to the accelerator's own repo — the SINGLE source of
   # truth. A fork overrides it by setting APP_REPO_URL here; left unset, the default applies.
@@ -105,13 +105,13 @@ env:
     value: "300"
   # Per-space promotion slugs (config-driven, ADR-0004): each space promotes on its OWN branch + file
   # keyed by its slug (default: derived from the space id). Pin a friendly/legacy slug here so a space
-  # keeps its existing committed file + prod resource — the canonical demo space stays "receivables".
+  # keeps its existing committed file + prod resource — the canonical demo space stays "sales".
   # A new customer sets their own map (or leaves it empty -> id-derived slugs).
   - name: APP_SPACE_SLUGS
-    value: '{"01f16e8322661161a83f7d1f2a1bec14": "receivables"}'
+    value: '{"01ef0000111122223333444455556666": "sales"}'
   # The AI/BI dashboard counterpart of APP_SPACE_SLUGS. Pin a friendly/legacy slug so an
   # ALREADY-DEPLOYED dashboard keeps its committed file + generated bundle resource across the switch
-  # to per-dashboard promotion (the pre-existing `recebiveis` dashboard is exactly that case — its
+  # to per-dashboard promotion (the pre-existing `vendas` dashboard is exactly that case — its
   # `.title` sidecar must also keep matching the live display name, since the title is how the deploy
   # resolves the live id). Empty means id-derived slugs (d_<id>), which is what every NEW dashboard
   # promoted through the app gets.
@@ -123,7 +123,7 @@ env:
   # advisory entirely. Endpoint name comes from `databricks knowledge-assistants` (ka-<id>-endpoint);
   # handbook sources live in the governance UC Volume.
   - name: APP_CICD_KA_ENDPOINT
-    value: "ka-c8e6cac1-endpoint"
+    value: "ka-example-endpoint"
   # Cross-workspace client factory (ADR-0006/A1): the app now runs in PROD and reaches into DEV for
   # the Genie-API ops that must run there. APP_DEV_HOST is the dev workspace URL (config-driven, ADR-
   # 0004 — never hardcoded in code); it and APP_DEV_SP_SECRET_SCOPE are resolved ABOVE from the

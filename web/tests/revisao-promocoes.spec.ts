@@ -4,8 +4,8 @@ import { test, expect } from '@playwright/test';
 // promotions awaiting review/deploy-gate action, linking out to GitHub. No new in-app approval.
 
 const QUEUE = [
-  { id: 'p1', resource_id: 's1', resource_kind: 'genie_space', resource_title: 'Recebíveis',
-    requester_email: 'ana@databricks.com', change_provider: 'github', external_id: '10',
+  { id: 'p1', resource_id: 's1', resource_kind: 'genie_space', resource_title: 'Vendas',
+    requester_email: 'ana@example.com', change_provider: 'github', external_id: '10',
     external_url: 'https://github.com/x/y/pull/10',
     current_phase: 'open', terminal: false,
     created_at: '2026-07-14T09:00:00Z', updated_at: '2026-07-14T09:05:00Z' },
@@ -13,7 +13,7 @@ const QUEUE = [
 
 function routes(page, { isSteward = true, isAdmin = false } = {}) {
   page.route('**/api/whoami', (r) =>
-    r.fulfill({ json: { email: 'pedro@databricks.com', steward: null, is_admin: isAdmin, is_steward: isSteward } }));
+    r.fulfill({ json: { email: 'pedro@example.com', steward: null, is_admin: isAdmin, is_steward: isSteward } }));
 }
 
 test('the page appears in the universal nav as "Aguardando ação no GitHub"', async ({ page }) => {
@@ -35,8 +35,8 @@ test('lists cross-user promotions with a GitHub link, no in-app approve action',
   page.route('**/api/promotions?scope=steward-queue', (r) => r.fulfill({ json: { promotions: QUEUE } }));
   await page.goto('/#/revisao');
 
-  await expect(page.getByText('Recebíveis')).toBeVisible();
-  await expect(page.getByText('solicitado por ana@databricks.com')).toBeVisible();
+  await expect(page.getByText('Vendas')).toBeVisible();
+  await expect(page.getByText('solicitado por ana@example.com')).toBeVisible();
   const link = page.getByRole('link', { name: 'Ver no GitHub ↗' });
   await expect(link).toHaveAttribute('href', 'https://github.com/x/y/pull/10');
   await expect(link).toHaveAttribute('target', '_blank');

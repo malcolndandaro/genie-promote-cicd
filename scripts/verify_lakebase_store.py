@@ -7,7 +7,7 @@ idempotent migrations, then a full round-trip (create / get / list / Change Requ
 append-only audit with monotonic seq / status-cache update) against the dev Lakebase instance,
 authenticating via short-lived OAuth (no static password), and CLEANS UP its test rows after.
 
-  python scripts/verify_lakebase_store.py --profile cerc-mlops-dev [--instance genie-promote]
+  python scripts/verify_lakebase_store.py --profile example-dev [--instance genie-promote]
 
 Run locally (the runner host is IP-allowlisted); NOT wired into CI.
 """
@@ -117,11 +117,11 @@ def main() -> int:
 
         e1 = store.append_audit_event(p.id, "requested", actor_app_email="verify@acme.com")
         e2 = store.append_audit_event(p.id, "pr_opened", actor_github_login="genie-promote-bot")
-        e3 = store.append_audit_event(p.id, "merged", actor_github_login="PSPedro176")
+        e3 = store.append_audit_event(p.id, "merged", actor_github_login="octocat")
         assert [e.seq for e in (e1, e2, e3)] == [1, 2, 3], "monotonic per-promotion seq"
         evs = store.list_audit_events(p.id)
         assert [e.event_type for e in evs] == ["requested", "pr_opened", "merged"], "ordered by seq"
-        assert evs[0].actor_app_email == "verify@acme.com" and evs[2].actor_github_login == "PSPedro176"
+        assert evs[0].actor_app_email == "verify@acme.com" and evs[2].actor_github_login == "octocat"
         # Partial unique index: re-appending a milestone is a no-op (the concurrent-reconcile guard).
         assert store.append_audit_event(p.id, "merged", actor_github_login="x") is None, "dup milestone skipped"
         assert [e.event_type for e in store.list_audit_events(p.id)].count("merged") == 1, "no dup row"

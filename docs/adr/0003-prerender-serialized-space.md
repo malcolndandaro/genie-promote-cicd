@@ -4,7 +4,7 @@
 
 DABs variable substitution does **not** interpolate inside the `serialized_space`
 JSON that defines a Genie Space, so promotion cannot rely on `${var}` the way
-`bimbo_demo` did for catalog-per-env. A small, deliberately-slim **CI pre-render
+`reference_pipeline` did for catalog-per-env. A small, deliberately-slim **CI pre-render
 step (Jinja/`envsubst`) over the JSON is required** before `bundle deploy`:
 swap `dev_<domain>.` → `prod_<domain>.` table prefixes and re-point `warehouse_id`
 — nothing else. This is the single piece of bespoke logic in the whole system.

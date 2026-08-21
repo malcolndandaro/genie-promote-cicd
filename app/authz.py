@@ -38,7 +38,7 @@ from databricks.sdk.errors import DatabricksError
 logger = logging.getLogger("authz")
 
 # The Genie permission API's `request_object_type` (see PermissionsAPI.get) — confirmed live
-# against dev (profile cerc-mlops-dev) during A2: `w.permissions.get(request_object_type="genie",
+# against dev (profile example-dev) during A2: `w.permissions.get(request_object_type="genie",
 # request_object_id=<space_id>)` returns an `ObjectPermissions` with an `access_control_list` of
 # `AccessControlResponse` entries (`user_name` | `group_name` | `service_principal_name`, each
 # carrying `all_permissions: list[Permission]` with a `.permission_level` `PermissionLevel` enum).

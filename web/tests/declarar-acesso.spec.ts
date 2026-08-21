@@ -10,18 +10,18 @@ const cleanReview = {
   allowlist_violations: [],
   timeline: [{ key: 'review', label: 'Revisão', status: 'pass' }],
 };
-const PR = { number: 7, url: 'https://github.com/malcolndandaro/genie-promote-cicd/pull/7' };
+const PR = { number: 7, url: 'https://github.com/example-org/genie-promote-cicd/pull/7' };
 const principals = [
-  { type: 'user', id: 'u1', display: 'Ana Souza', email: 'ana@databricks.com' },
+  { type: 'user', id: 'u1', display: 'Ana Souza', email: 'ana@example.com' },
   { type: 'group', id: 'g1', display: 'users', email: null },
 ];
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/whoami', (route) =>
-    route.fulfill({ json: { email: 'malcoln@databricks.com', steward: 'pedro@databricks.com', is_admin: false } }),
+    route.fulfill({ json: { email: 'sample@example.com', steward: 'pedro@example.com', is_admin: false } }),
   );
   await page.route('**/api/resources', (route) =>
-    route.fulfill({ json: { resources: [{ id: 'sp1', title: 'Recebíveis', kind: 'genie_space', env: 'dev' }] } }),
+    route.fulfill({ json: { resources: [{ id: 'sp1', title: 'Vendas', kind: 'genie_space', env: 'dev' }] } }),
   );
   await page.route('**/api/promotions**', (route) => route.fulfill({ json: { promotions: [] } }));
   await page.route('**/api/principals**', (route) => {
@@ -44,7 +44,7 @@ test('requires Público do Space and sends canonical AudienceSpec', async ({ pag
   });
 
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
 
   const confirm = page.getByRole('button', { name: 'Confirmar promoção' });
   await expect(page.getByText('2. Público do Genie Space')).toBeVisible();
@@ -62,14 +62,14 @@ test('requires Público do Space and sends canonical AudienceSpec', async ({ pag
     resource_id: 'sp1',
     resource_kind: 'genie_space',
     audience_spec: {
-      principals: [{ principal: 'ana@databricks.com', is_group: false }],
+      principals: [{ principal: 'ana@example.com', is_group: false }],
     },
   });
 });
 
 test('offers one ACL audience flow, including workspace-local groups, with fixed CAN_RUN', async ({ page }) => {
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
 
   await expect(page.locator('.audience__level')).toHaveText('CAN_RUN');
   await expect(page.getByText(/A promoção não concede SELECT/)).toBeVisible();
@@ -88,13 +88,13 @@ test('re-requesting the same Space cannot reuse a stale audience', async ({ page
   });
 
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await page.getByRole('combobox', { name: 'Usuário ou grupo' }).click();
   await page.getByRole('option', { name: /Ana Souza/ }).click();
   await page.getByRole('button', { name: 'Confirmar promoção' }).click();
   await expect(page.getByText('Rascunho pronto:')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   const confirm = page.getByRole('button', { name: 'Confirmar promoção' });
   await expect(confirm).toBeDisabled();
   const picker = page.getByRole('combobox', { name: 'Usuário ou grupo' });
@@ -108,18 +108,18 @@ test('re-requesting the same Space cannot reuse a stale audience', async ({ page
   await confirm.click();
 
   expect(posted).toHaveLength(2);
-  expect(posted[0]).toHaveProperty('audience_spec.principals.0.principal', 'ana@databricks.com');
+  expect(posted[0]).toHaveProperty('audience_spec.principals.0.principal', 'ana@example.com');
   expect(posted[1]).toHaveProperty('audience_spec.principals.0.principal', 'users');
 });
 
 test('cancelling the confirmation panel discards the selected audience', async ({ page }) => {
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await page.getByRole('combobox', { name: 'Usuário ou grupo' }).click();
   await page.getByRole('option', { name: /Ana Souza/ }).click();
   await expect(page.getByRole('button', { name: 'Confirmar promoção' })).toBeEnabled();
 
   await page.getByRole('button', { name: '← Escolher outro recurso' }).click();
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await expect(page.getByRole('button', { name: 'Confirmar promoção' })).toBeDisabled();
 });

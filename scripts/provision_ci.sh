@@ -12,15 +12,15 @@
 #
 # Portable (ADR-0004): everything is parameterized below — workflows read vars/secrets,
 # never literals. Prereqs: workspace admin on prod; `gh` authed (repo scope); the
-# prod_recebiveis catalog exists (S1).
+# prod_vendas catalog exists (S1).
 set -euo pipefail
 
 # ---- config (edit for a different workspace pair / repo) --------------------
 PROD_PROFILE="databricks-prod"
 PROD_HOST="https://your-prod-workspace.cloud.databricks.com"
-GH_REPO="${GH_REPO:?set GH_REPO=owner/name}"          # e.g. malcolndandaro/genie-promote
+GH_REPO="${GH_REPO:?set GH_REPO=owner/name}"          # e.g. example-org/genie-promote
 SP_NAME="genie-promote-prod-sp"
-DOMAIN_CATALOG="prod_recebiveis"
+DOMAIN_CATALOG="prod_vendas"
 PROD_WAREHOUSE_ID="${PROD_WAREHOUSE_ID:-your-prod-warehouse-id}"  # set to your prod SQL warehouse id
 STEWARD_GH="${STEWARD_GH:-}"                            # GitHub *login* of the Steward (required reviewer)
 

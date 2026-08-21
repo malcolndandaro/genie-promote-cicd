@@ -105,7 +105,7 @@ fixe o commit exato e revisado do engine no `engine.lock` do repositório de con
   específico.
 - Use placeholders neutros de cliente, como `<owner>`, `<domain>`, `<prod-profile>` e
   `<prod-workspace-url>`, na documentação reutilizável.
-- Trate o domínio `recebiveis` versionado, as identidades, e-mails, nomes de repositório, IDs de Space e
+- Trate o domínio `vendas` versionado, as identidades, e-mails, nomes de repositório, IDs de Space e
   nomes de endpoint como dados de amostra. Não os introduza como valores padrão genéricos.
 - Nunca faça commit de segredos, credenciais OAuth, PATs, chaves privadas, installation IDs reais ou
   manifestos gerados que carreguem segredos.

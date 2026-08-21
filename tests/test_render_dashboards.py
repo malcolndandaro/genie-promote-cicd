@@ -19,10 +19,10 @@ DASHBOARD = {
         "name": "ds_volume",
         "displayName": "Volume",
         "queryLines": [
-            "SELECT a.bandeira AS bandeira, SUM(f.valor) AS total\n",
-            "FROM dev_recebiveis.diamond.fato_recebiveis AS f\n",
-            "JOIN dev_recebiveis.diamond.dim_arranjo AS a ON f.arranjo = a.arranjo\n",
-            "GROUP BY a.bandeira",
+            "SELECT a.categoria AS categoria, SUM(f.valor) AS total\n",
+            "FROM dev_vendas.diamond.fato_vendas AS f\n",
+            "JOIN dev_vendas.diamond.dim_produto AS a ON f.produto = a.produto\n",
+            "GROUP BY a.categoria",
         ],
     }],
     "pages": [{
@@ -31,11 +31,11 @@ DASHBOARD = {
         "layout": [
             {"widget": {"name": "w1", "spec": {"widgetType": "bar"},
                         "queries": [{"query": {"datasetName": "ds_volume",
-                                                "fields": [{"name": "bandeira"}]}}]}},
+                                                "fields": [{"name": "categoria"}]}}]}},
             # Prose containing BOTH a URL and a dev catalog name — the two live-probed shapes that
             # break a naive whole-document catalog scan.
             {"widget": {"name": "md", "multilineTextboxSpec": {"lines": [
-                "# dev_recebiveis.diamond.fato_recebiveis",
+                "# dev_vendas.diamond.fato_vendas",
                 "Ver [wiki](https://en.wikipedia.org/wiki/Dashboard)",
             ]}}},
         ],
@@ -45,11 +45,11 @@ DASHBOARD = {
 
 # The NESTED content layout: one directory per dashboard, filed under its business area, with fixed
 # sidecar names inside. `SLUG` is `<area>/<name>`; `KEY` is the flattened DABs resource key.
-SLUG = "risco/volume_por_bandeira"
-KEY = "risco__volume_por_bandeira"
+SLUG = "risco/volume_por_categoria"
+KEY = "risco__volume_por_categoria"
 
 
-def _repo(tmp_path: Path, *, title: str | None = "Painel de Recebíveis", audience=True,
+def _repo(tmp_path: Path, *, title: str | None = "Painel de Vendas", audience=True,
           doc=None, slug=SLUG) -> Path:
     (tmp_path / "scripts").mkdir()
     resource_dir = tmp_path / "src" / "dashboards" / slug
@@ -69,7 +69,7 @@ def _repo(tmp_path: Path, *, title: str | None = "Painel de Recebíveis", audien
 def _render(tmp_path: Path, check=True):
     return subprocess.run(
         ["bash", "scripts/render.sh", "prod"], cwd=tmp_path,
-        env={**os.environ, "FROM_ENV": "dev", "DOMAIN": "recebiveis"},
+        env={**os.environ, "FROM_ENV": "dev", "DOMAIN": "vendas"},
         text=True, capture_output=True, check=check)
 
 
@@ -85,7 +85,7 @@ def test_render_emits_one_dashboard_resource_per_slug_under_the_prod_target(tmp_
     assert "      dashboards:\n" in generated
     assert f"        {KEY}:\n" in generated
     # display_name comes from the .title sidecar; the warehouse stays a bundle variable.
-    assert 'display_name: "Painel de Recebíveis"' in generated
+    assert 'display_name: "Painel de Vendas"' in generated
     assert "warehouse_id: ${var.warehouse_id}" in generated
     # file_path is relative to the GENERATED file's dir (build/), not the repo root.
     assert f"file_path: ./dashboards/{SLUG}/dashboard.lvdash.json" in generated
@@ -99,7 +99,7 @@ def test_render_copies_the_sidecars_the_deploy_reads(tmp_path):
     _render(repo)
     built = repo / "build" / "dashboards" / SLUG
 
-    assert (built / "title").read_text(encoding="utf-8").strip() == "Painel de Recebíveis"
+    assert (built / "title").read_text(encoding="utf-8").strip() == "Painel de Vendas"
     assert json.loads((built / "audience.json").read_text(encoding="utf-8")) == {
         "principals": [{"principal": "users", "is_group": True}]}
 
@@ -109,8 +109,8 @@ def test_render_rebinds_the_dashboard_to_the_target_catalog(tmp_path):
     _render(repo)
     rendered = (repo / "build" / "dashboards" / SLUG / "dashboard.lvdash.json").read_text(encoding="utf-8")
 
-    assert "prod_recebiveis.diamond.fato_recebiveis" in rendered
-    assert "dev_recebiveis" not in rendered  # including inside the markdown prose
+    assert "prod_vendas.diamond.fato_vendas" in rendered
+    assert "dev_vendas" not in rendered  # including inside the markdown prose
 
 
 def test_render_does_not_block_on_a_markdown_url(tmp_path):
@@ -126,12 +126,12 @@ def test_render_does_not_block_on_a_markdown_url(tmp_path):
 def test_render_still_blocks_a_foreign_catalog_inside_dataset_sql(tmp_path):
     """The narrowed scan must not become a smuggling route."""
     doc = json.loads(json.dumps(DASHBOARD))
-    doc["datasets"][0]["queryLines"] = ["SELECT 1 FROM sbx_recebiveis.diamond.f"]
+    doc["datasets"][0]["queryLines"] = ["SELECT 1 FROM sbx_vendas.diamond.f"]
     repo = _repo(tmp_path, doc=doc)
     result = _render(repo, check=False)
 
     assert result.returncode != 0
-    assert "sbx_recebiveis" in (result.stdout + result.stderr)
+    assert "sbx_vendas" in (result.stdout + result.stderr)
 
 
 def test_render_fails_closed_without_a_title_sidecar(tmp_path):
@@ -198,7 +198,7 @@ def _check_dashboard(path: Path, *args):
 
 
 def test_check_dashboard_passes_a_sound_panel(tmp_path):
-    doc = json.loads(json.dumps(DASHBOARD).replace("dev_recebiveis", "prod_recebiveis"))
+    doc = json.loads(json.dumps(DASHBOARD).replace("dev_vendas", "prod_vendas"))
     # Drop the markdown widget so the advisory DASH-04 (the URL) doesn't muddy the assertion.
     doc["pages"][0]["layout"] = doc["pages"][0]["layout"][:1]
     path = tmp_path / "d.lvdash.json"
@@ -225,7 +225,7 @@ def test_check_dashboard_reports_prose_catalogs_as_a_warning_not_an_error(tmp_pa
     path = tmp_path / "d.lvdash.json"
     path.write_text(json.dumps(DASHBOARD), encoding="utf-8")
 
-    result = _check_dashboard(path, "--to", "prod", "--domain", "recebiveis")
+    result = _check_dashboard(path, "--to", "prod", "--domain", "vendas")
     assert result.returncode == 0
     assert "::warning title=DASH-04::" in result.stdout
     assert "::error" not in result.stdout
@@ -341,8 +341,8 @@ def test_a_legitimate_title_with_non_ascii_is_preserved_exactly(tmp_path):
     """The real prod title carries an em dash — hardening must not mangle it."""
     import yaml
 
-    repo = _repo(tmp_path, title="Painel de Recebíveis — Volume por Bandeira")
+    repo = _repo(tmp_path, title="Painel de Vendas — Volume por Categoria")
     _render(repo)
     resolved = yaml.safe_load((repo / "build" / "resources.gen.yml").read_text(encoding="utf-8"))
     assert (resolved["targets"]["prod"]["resources"]["dashboards"][KEY]["display_name"]
-            == "Painel de Recebíveis — Volume por Bandeira")
+            == "Painel de Vendas — Volume por Categoria")

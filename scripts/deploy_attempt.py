@@ -385,7 +385,7 @@ class ProductionOperations:
 
         Resolved by looking the slug back up in the rendered artifacts rather than by parsing its
         prefix — the artifacts are the authority, and this keeps working for a pinned/friendly slug
-        (`receivables`, `recebiveis`) that carries no kind prefix at all.
+        (`sales`, `vendas`) that carries no kind prefix at all.
 
         Falls back to Genie when the slug matches no rendered artifact. Every slug in ``targets``
         comes from `resolve_space`, which builds it FROM those artifacts, so in a real deploy the

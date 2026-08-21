@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/whoami', (route) =>
     route.fulfill({
       json: {
-        email: 'malcoln@databricks.com', steward: 'pedro@databricks.com', is_admin: false,
+        email: 'sample@example.com', steward: 'pedro@example.com', is_admin: false,
         dev_host: 'dev.cloud.databricks.com',
       },
     }),
@@ -16,10 +16,10 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/rehydrate/preview**', (route) =>
     route.fulfill({
       json: {
-        title: 'Recebíveis',
+        title: 'Vendas',
         tables: [{
-          source: 'prod_recebiveis.diamond.fato_recebiveis',
-          default_target: 'dev_recebiveis.diamond.fato_recebiveis',
+          source: 'prod_vendas.diamond.fato_vendas',
+          default_target: 'dev_vendas.diamond.fato_vendas',
           dev_suggestions: [],
         }],
       },
@@ -31,8 +31,8 @@ test.beforeEach(async ({ page }) => {
 
 test.describe('"Exportar para dev" on a deployed promotion\'s own detail', () => {
   const summary = {
-    id: 'p-deployed', resource_id: 'prod-1', resource_kind: 'genie_space', resource_title: 'Recebíveis',
-    requester_email: 'malcoln@databricks.com', pr_number: 12, pr_url: 'https://gh/pr/12',
+    id: 'p-deployed', resource_id: 'prod-1', resource_kind: 'genie_space', resource_title: 'Vendas',
+    requester_email: 'sample@example.com', pr_number: 12, pr_url: 'https://gh/pr/12',
     current_phase: 'deployed', terminal: true,
     created_at: '2026-07-01T10:00:00Z', updated_at: '2026-07-01T10:05:00Z',
   };
@@ -56,9 +56,9 @@ test.describe('"Exportar para dev" on a deployed promotion\'s own detail', () =>
     await page.route('**/api/promote/12/status', (r) => r.fulfill({ json: liveStatus }));
     await page.route('**/api/rehydrate', (route) => {
       audit = [{ seq: 1, event_type: 'rehydrated', occurred_at: '2026-07-13T00:00:00Z',
-                actor_github_login: null, actor_app_email: 'malcoln@databricks.com',
+                actor_github_login: null, actor_app_email: 'sample@example.com',
                 github_event_at: null, detail: { mode: 'create' } }];
-      return route.fulfill({ json: { space_id: 'dev-new-2', mode: 'create', title: 'Recebíveis (dev)' } });
+      return route.fulfill({ json: { space_id: 'dev-new-2', mode: 'create', title: 'Vendas (dev)' } });
     });
   });
 

@@ -307,7 +307,7 @@ def _is_admin(email: str | None) -> bool:
 def _repo_url() -> str:
     """The source/CI repo the header links to. Config-driven (`APP_REPO_URL`) with the accelerator's
     own repo as the default — NO customer binding (ADR-0004): a fork sets its own URL + redeploys."""
-    return os.environ.get("APP_REPO_URL") or "https://github.com/malcolndandaro/genie-promote-cicd"
+    return os.environ.get("APP_REPO_URL") or "https://github.com/example-org/genie-promote-cicd"
 
 
 @api.get("/whoami")

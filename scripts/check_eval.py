@@ -21,7 +21,7 @@ CI is a plain checkout with no Lakebase, so the admin's rule-override store isn'
 Usage:
     python3 scripts/check_eval.py [rendered_space.json]
 Local test:
-    python3 scripts/check_eval.py build/genie/receivables.serialized_space.json
+    python3 scripts/check_eval.py build/genie/sales.serialized_space.json
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "genie_reviewer
 import review_core  # noqa: E402  (build_space_context — the SAME n_benchmark the app computes)
 import rules_config  # noqa: E402  (eval01_config — the SAME (min, severity) resolution)
 
-DEFAULT_PATH = "build/genie/receivables.serialized_space.json"
+DEFAULT_PATH = "build/genie/sales.serialized_space.json"
 
 
 def _gh_escape(s: str) -> str:

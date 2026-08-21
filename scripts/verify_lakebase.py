@@ -12,8 +12,8 @@ anywhere (US-11). Two modes, auto-detected:
     `databricks_superuser`). This proves the instance is reachable + OAuth works end-to-end.
 
 Usage:
-  python scripts/verify_lakebase.py --profile cerc-mlops-dev            # local
-  python scripts/verify_lakebase.py --profile cerc-mlops-dev --instance genie-promote
+  python scripts/verify_lakebase.py --profile example-dev            # local
+  python scripts/verify_lakebase.py --profile example-dev --instance genie-promote
   python scripts/verify_lakebase.py                                     # on the deployed app (env)
 """
 from __future__ import annotations

@@ -22,8 +22,8 @@ def test_marker_is_first_line_for_upsert():
 
 
 def test_attributes_requester_and_ai_note():
-    out = render_promotion_comment(_FAIL, "malcoln@x")
-    assert "malcoln@x" in out
+    out = render_promotion_comment(_FAIL, "sample@x")
+    assert "sample@x" in out
     assert "IA" in out  # the "achados gerados por IA — verifique" trust note
     assert "OBO" in out  # the truthful execution-identity note
 
@@ -75,17 +75,17 @@ def test_omits_name_and_mapping_sections_when_not_declared():
 
 
 def test_renders_the_declared_prod_name():
-    out = render_promotion_comment(_FAIL, "m@x", resource_title="Recebíveis")
-    assert "**Nome do space em produção:** `Recebíveis`" in out
+    out = render_promotion_comment(_FAIL, "m@x", resource_title="Vendas")
+    assert "**Nome do space em produção:** `Vendas`" in out
 
 
 def test_renders_the_declared_table_mapping_as_a_markdown_table():
     out = render_promotion_comment(
         _FAIL, "m@x",
-        table_mapping={"dev_recebiveis.diamond.dim_cedente": "prod_recebiveis.diamond.dim_cedente_v2"},
+        table_mapping={"dev_vendas.diamond.dim_cliente": "prod_vendas.diamond.dim_cliente_v2"},
     )
     assert "### De-para de tabelas (dev → prod)" in out
-    assert "| `dev_recebiveis.diamond.dim_cedente` | `prod_recebiveis.diamond.dim_cedente_v2` |" in out
+    assert "| `dev_vendas.diamond.dim_cliente` | `prod_vendas.diamond.dim_cliente_v2` |" in out
 
 
 def test_empty_table_mapping_omits_the_section():

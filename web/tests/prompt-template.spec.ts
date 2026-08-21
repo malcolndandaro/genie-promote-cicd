@@ -16,12 +16,12 @@ function mockSettingsScreen(
 
   // Common Settings-screen mocks (mirrors regras.spec.ts — the screen loads roles/drift/rules too).
   page.route('**/api/whoami', (r) =>
-    r.fulfill({ json: { email: 'admin@databricks.com', steward: 'pedro@databricks.com', is_admin: true } }),
+    r.fulfill({ json: { email: 'admin@example.com', steward: 'pedro@example.com', is_admin: true } }),
   );
   page.route('**/api/resources', (r) => r.fulfill({ json: { resources: [] } }));
   page.route('**/api/promotions**', (r) => r.fulfill({ json: { promotions: [] } }));
   page.route('**/api/admin/roles', (r) =>
-    r.fulfill({ json: { roles: [], bootstrap_env: { admins: ['admin@databricks.com'], stewards: [] } } }),
+    r.fulfill({ json: { roles: [], bootstrap_env: { admins: ['admin@example.com'], stewards: [] } } }),
   );
   page.route('**/api/admin/drift', (r) => r.fulfill({ json: { has_drift: false, has_unknown: false, findings: [] } }));
   page.route('**/api/admin/rules', (r) => r.fulfill({ json: { effective: [], overrides: [], hardcoded: [] } }));
@@ -33,7 +33,7 @@ function mockSettingsScreen(
     const body = route.request().postDataJSON() as { template_text: string };
     custom = {
       template_text: body.template_text,
-      updated_by: 'admin@databricks.com',
+      updated_by: 'admin@example.com',
       updated_at: '2026-07-14T00:00:00Z',
     };
     return route.fulfill({ json: { custom } });
@@ -62,12 +62,12 @@ test('shows the hardcoded default when no custom template is saved', async ({ pa
 
 test('a saved custom template pre-fills the editor', async ({ page }) => {
   mockSettingsScreen(page, {
-    custom: { template_text: 'Persona customizada', updated_by: 'admin@databricks.com', updated_at: '2026-07-14T00:00:00Z' },
+    custom: { template_text: 'Persona customizada', updated_by: 'admin@example.com', updated_at: '2026-07-14T00:00:00Z' },
   });
   await page.goto('/#/configuracoes');
 
   await expect(promptCard(page).getByRole('textbox')).toHaveValue('Persona customizada');
-  await expect(promptCard(page).getByText('Template customizado salvo por admin@databricks.com')).toBeVisible();
+  await expect(promptCard(page).getByText('Template customizado salvo por admin@example.com')).toBeVisible();
 });
 
 test('saving a valid template POSTs the edited text and round-trips as custom', async ({ page }) => {
@@ -88,7 +88,7 @@ test('saving a valid template POSTs the edited text and round-trips as custom', 
 
   await expect.poll(() => posted).toEqual({ template_text: 'Nova persona de revisor' });
   // Reloads → the saved custom state is reflected (its "salvo por" note + reset button appear).
-  await expect(promptCard(page).getByText('Template customizado salvo por admin@databricks.com')).toBeVisible();
+  await expect(promptCard(page).getByText('Template customizado salvo por admin@example.com')).toBeVisible();
   await expect(promptCard(page).getByRole('button', { name: 'Restaurar padrão' })).toBeVisible();
 });
 
@@ -115,7 +115,7 @@ test('a 400 from save surfaces the server message inline, not a crash', async ({
 
 test('resetting to default calls the reset endpoint and clears the custom state', async ({ page }) => {
   mockSettingsScreen(page, {
-    custom: { template_text: 'Persona customizada', updated_by: 'admin@databricks.com', updated_at: '2026-07-14T00:00:00Z' },
+    custom: { template_text: 'Persona customizada', updated_by: 'admin@example.com', updated_at: '2026-07-14T00:00:00Z' },
   });
   let resetCalled = false;
   await page.route('**/api/admin/prompt-template/reset', (route) => {

@@ -113,7 +113,7 @@ No secret, token, private key or full auth header belongs in the evidence pack.
 ## Rehearsal actors and fixture
 
 Use a dedicated, disposable Genie Space with at least two benchmarks and references to the three
-approved `prod_recebiveis.diamond` tables. Give the Business User access to its Dev version. Use a
+approved `prod_vendas.diamond` tables. Give the Business User access to its Dev version. Use a
 different GestOps GitHub identity for review and gate approval. Include:
 
 - one audience principal with effective SELECT;
