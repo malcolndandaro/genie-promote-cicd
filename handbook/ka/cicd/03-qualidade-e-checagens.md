@@ -9,7 +9,7 @@ promoção. Independente de domínio.
   Qualquer referência a `dev_`/`sbx_`/outro ambiente é bloqueador. Verificada no CI (pré-render +
   allowlist), independente do texto — desabilitar no app não desliga o gate.
 - **AUDIENCE-01** — valida os principais e tabelas do Público do Space. Falta de SELECT é advisory
-  e orienta o processo Terraform da CERC; entrada inválida bloqueia e falha de inspeção é operacional.
+  e orienta o processo Terraform da organização; entrada inválida bloqueia e falha de inspeção é operacional.
 - **EVAL-01 (BLOCKER, configurável)** — o espaço tem ≥ N perguntas de benchmark (default 2). Contada
   deterministicamente. O mínimo e o limiar do eval-run são configuráveis pelo admin.
 

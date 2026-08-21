@@ -17,7 +17,7 @@ Este repositório é um **acelerador portável e reutilizável**: contém a apli
 pipeline (o "repositório do engine"). As definições de Genie promovidas e os artefatos relacionados
 vivem em um repositório de conteúdo separado (por exemplo, `genie-spaces-content`).
 
-> A configuração `recebiveis` versionada é um exemplo funcional, não um padrão portável. Uma nova
+> A configuração `vendas` versionada é um exemplo funcional, não um padrão portável. Uma nova
 > instalação precisa substituir o domínio de exemplo, as identidades, os repositórios, os IDs de
 > Space e os endpoints. Siga o [SETUP.md](SETUP.md); mudar apenas o `databricks.yml` não é
 > suficiente.
@@ -175,7 +175,7 @@ mantém o estado do bundle sob a identidade de CI.
 Os testes locais não alteram o Databricks nem o GitHub:
 
 ```bash
-git clone https://github.com/malcolndandaro/genie-promote-cicd.git
+git clone https://github.com/example-org/genie-promote-cicd.git
 cd genie-promote-cicd
 
 python3 -m venv .venv

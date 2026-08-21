@@ -23,7 +23,7 @@ EVAL_RUN_THRESHOLD (a 0..1 fraction).
 Usage:
     python3 scripts/check_eval_run.py <rendered_space.json>   # slug comes from the filename
 Local test against a profile (targets whatever workspace the profile points at):
-    DATABRICKS_CONFIG_PROFILE=cerc-mlops-dev python3 scripts/check_eval_run.py build/genie/receivables.serialized_space.json
+    DATABRICKS_CONFIG_PROFILE=example-dev python3 scripts/check_eval_run.py build/genie/sales.serialized_space.json
 """
 from __future__ import annotations
 

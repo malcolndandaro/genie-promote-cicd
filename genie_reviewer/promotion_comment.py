@@ -52,7 +52,7 @@ def _audience_lines(review: dict) -> list[str]:
     for principal in principals:
         kind = "grupo" if principal.get("is_group") else "usuário"
         lines.append(f"- `{_safe(principal.get('principal'))}` ({kind}) · `CAN_RUN`")
-    lines += ["", "_O pipeline aplica apenas o ACL do Space. Acesso aos dados permanece no Terraform da CERC._"]
+    lines += ["", "_O pipeline aplica apenas o ACL do Space. Acesso aos dados permanece no Terraform da organização._"]
     return lines
 
 

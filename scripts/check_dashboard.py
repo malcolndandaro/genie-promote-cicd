@@ -36,7 +36,7 @@ def main(argv: "list[str] | None" = None) -> int:
     parser = argparse.ArgumentParser(description="DASH-01..04 structural gate for an AI/BI dashboard")
     parser.add_argument("infile", help="the PRE-RENDERED dashboard artifact")
     parser.add_argument("--to", dest="to_env", default=os.environ.get("DASH_TO_ENV", "prod"))
-    parser.add_argument("--domain", default=os.environ.get("DOMAIN", "recebiveis"))
+    parser.add_argument("--domain", default=os.environ.get("DOMAIN", "vendas"))
     args = parser.parse_args(argv)
 
     if not os.path.exists(args.infile):

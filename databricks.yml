@@ -25,7 +25,7 @@ sync:
 variables:
   domain:
     description: UC data domain. The catalog is ${var.env}_${var.domain}.
-    default: recebiveis
+    default: vendas
   env:
     description: Environment prefix for the catalog (dev|prod). Set per target.
   warehouse_id:

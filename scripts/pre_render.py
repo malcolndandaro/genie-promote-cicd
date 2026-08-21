@@ -83,7 +83,7 @@ def dashboard_sql_text(doc: "dict | str") -> str:
     default, a widget-level override, any field added by a future schema version — is still caught.
 
     A catalog name in a text widget's PROSE (the same probe found a heading reading
-    `# cerc_mlops_dev_catalog.inference.inference_scores Monitoring`) is still REBOUND by the
+    `# prod_vendas.inference.inference_scores Monitoring`) is still REBOUND by the
     whole-document `rebind`, so the promoted dashboard reads correctly in prod, and is reported as an
     advisory DASH-04 finding by `dashboard_check` — never a BLOCKER.
 

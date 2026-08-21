@@ -27,7 +27,7 @@ prod/portal workspaces later — and, beyond that, at any future workspace pair.
    no-op. S1 is authored as a re-runnable bootstrap, not a one-time manual setup.
 5. **Secrets externalized.** GitHub secrets / Databricks secrets — never embedded
    in code, config, or the `serialized_space`.
-6. **`run_as` SP per target** (inherited from `bimbo_demo`).
+6. **`run_as` SP per target** (inherited from `reference_pipeline`).
 7. **The pre-render derives from config.** The `dev_`→`prod_` prefix and the target
    `warehouse_id` (ADR-0003) come from target config, never literals — so the same
    transform works for any source/target workspace pair.
@@ -42,7 +42,7 @@ setup` — one toolchain, no Terraform. Targets carry the per-env vars (host via
 profile, catalog prefix, warehouse, groups), so a new workspace pair is a target
 config change.
 
-Why not Terraform: it's the textbook alternative and matches Davi's reflex, but it
+Why not Terraform: it's the textbook alternative and matches the gatekeeper's reflex, but it
 splits the toolchain (tf for UC, DABs for resources) and a second state store. The
 all-DABs path keeps **one deploy story** and is simpler to make idempotent and to
 demo. The setup job is plain SQL/SDK in-repo, so it's just as reproducible.

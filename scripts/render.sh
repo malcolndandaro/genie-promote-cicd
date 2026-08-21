@@ -6,7 +6,7 @@
 set -euo pipefail
 ENV="${1:?usage: render.sh <dev|prod>}"
 FROM_ENV="${FROM_ENV:-dev}"
-DOMAIN="${DOMAIN:-recebiveis}"
+DOMAIN="${DOMAIN:-vendas}"
 # A real newline, so generated entries are emitted with printf '%s' instead of '%b'. `%b`
 # interprets backslash escapes present in the DATA — that is how a crafted `.title` injected a
 # newline plus a sibling YAML key (see pre_render.yaml_scalar).
@@ -147,13 +147,13 @@ done < <(find src/dashboards -type f -name 'dashboard.lvdash.json' -print0 2>/de
 echo "generated $GEN (${space_count} space(s), ${dash_count} dashboard(s))"
 
 # Setup job (seeds synthetic demo data): also GENERATED (was resources/setup.job.yml, removed in the
-# split — its notebook src/setup/seed_recebiveis.py is content, absent from a standalone app checkout).
+# split — its notebook src/setup/seed_vendas.py is content, absent from a standalone app checkout).
 # Emitted into its own build/*.gen.yml (picked up by the same `build/*.gen.yml` include) only when the
 # notebook exists under overlay; standalone it's a comment-only stub. The job spec is byte-identical to
 # the old resources/setup.job.yml — INCLUDING no target scoping, so it applies to whichever target is
 # deployed (dev AND prod, exactly as before). `../src/setup/...` resolves the same from build/ as it did
 # from resources/ (both are one level under the repo root).
-SETUP_NB="src/setup/seed_recebiveis.py"
+SETUP_NB="src/setup/seed_vendas.py"
 SETUP_GEN="build/setup.gen.yml"
 if [ -f "$SETUP_NB" ]; then
   cat > "$SETUP_GEN" << 'YAML'
@@ -162,12 +162,12 @@ if [ -f "$SETUP_NB" ]; then
 resources:
   jobs:
     setup:
-      name: "[${bundle.target}] recebiveis-setup"
+      name: "[${bundle.target}] vendas-setup"
       max_concurrent_runs: 1
       tasks:
-        - task_key: seed_recebiveis
+        - task_key: seed_vendas
           notebook_task:
-            notebook_path: ../src/setup/seed_recebiveis.py
+            notebook_path: ../src/setup/seed_vendas.py
             base_parameters:
               catalog: "${var.env}_${var.domain}"
               env: "${var.env}"

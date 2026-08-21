@@ -24,7 +24,7 @@ const attempt = (state: string, mutationStarted: boolean, runAttempt = 1) => ({
   completed_stages: mutationStarted ? ['preflight', 'bundle_deploy', 'resolve_space', 'assert_app_manage'] : [],
   current_stage: mutationStarted ? 'reconcile_audience' : 'preflight',
   failed_stage: state === 'partial_failed' ? 'reconcile_audience' : state === 'operational_failed' ? 'preflight' : null,
-  target_ids: mutationStarted ? { receivables: 'space-prod-1' } : {},
+  target_ids: mutationStarted ? { sales: 'space-prod-1' } : {},
   reason: state.includes('failed') ? 'InvalidParameterValue: principal unavailable' : null,
   run_url: 'https://github.com/o/r/actions/runs/900', terminal_state: state, sequence: 8,
 });
@@ -43,10 +43,10 @@ const githubSteps = (stagedConclusion: string = 'failure') => [
 async function start(page: Page, review: any, statuses: any[]): Promise<void> {
   let poll = 0;
   await page.route('**/api/whoami', (route) => route.fulfill({ json: {
-    email: 'ana@databricks.com', steward: 'pedro@databricks.com', is_admin: false,
+    email: 'ana@example.com', steward: 'pedro@example.com', is_admin: false,
   } }));
   await page.route('**/api/resources', (route) => route.fulfill({ json: {
-    resources: [{ id: 'sp1', title: 'Recebíveis', kind: 'genie_space', env: 'dev' }],
+    resources: [{ id: 'sp1', title: 'Vendas', kind: 'genie_space', env: 'dev' }],
   } }));
   await page.route('**/api/promotions?scope=mine', (route) => route.fulfill({ json: { promotions: [] } }));
   await page.route('**/api/promotions/p1/audit', (route) => route.fulfill({ json: { audit: [] } }));
@@ -59,7 +59,7 @@ async function start(page: Page, review: any, statuses: any[]): Promise<void> {
     review, pr: blocked ? null : PR, promotion_id: blocked ? undefined : 'p1', blocked,
   } }));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await confirmPilotPromotion(page);
 }
 
@@ -116,7 +116,7 @@ test('partial failure shows changed production and exact support evidence withou
   await expect(page.getByText('Resolver Space', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Deployment Attempt' })).toBeVisible();
   await expect(page.getByText('github:900:1', { exact: true })).toBeVisible();
-  await expect(page.getByText('receivables=space-prod-1', { exact: true })).toBeVisible();
+  await expect(page.getByText('sales=space-prod-1', { exact: true })).toBeVisible();
   await expect(page.getByText(/InvalidParameterValue/)).toBeVisible();
   await expect(page.getByRole('link', { name: /Abrir run exato/ })).toHaveAttribute('href', partial.run_url);
   await expect(page.getByText('b'.repeat(64), { exact: true })).toBeVisible();

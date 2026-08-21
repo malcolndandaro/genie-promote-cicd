@@ -8,7 +8,7 @@
  * "read the stylesheet, don't hardcode colors" — this file IS that read, done once.
  *
  * Components reference ONLY the semantic tokens below, so the theme is swappable in one place
- * (ADR-0004). This replaces the previous CERC-derived navy/teal identity: the accelerator is
+ * (ADR-0004). This replaces the previous client-derived navy/teal identity: the accelerator is
  * portable, and a per-installation theme belongs in a fork's override, not in the product default.
  */
 :root {

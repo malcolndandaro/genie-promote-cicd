@@ -1078,7 +1078,7 @@ Para habilitar:
 
 ### Dados de amostra
 
-O `src/setup/seed_recebiveis.py` do conteúdo de amostra vira um job `setup` do bundle **apenas**
+O `src/setup/seed_vendas.py` do conteúdo de amostra vira um job `setup` do bundle **apenas**
 depois que o conteúdo é sobreposto e renderizado. O deploy não o executa. Revise-o, faça o deploy
 propositalmente no target correto e invoque `bundle run setup` **só** em uma instalação
 descartável/demo.

@@ -5,16 +5,16 @@ import { test, expect } from '@playwright/test';
 
 const EVENTS = [
   { seq: 2, event_type: 'pr_review_approved', occurred_at: '2026-07-14T10:00:00Z',
-    actor_github_login: 'PSPedro176', actor_app_email: null, github_event_at: null, detail: null,
-    promotion_id: 'p1', resource_id: 's1', resource_title: 'Recebíveis' },
+    actor_github_login: 'octocat', actor_app_email: null, github_event_at: null, detail: null,
+    promotion_id: 'p1', resource_id: 's1', resource_title: 'Vendas' },
   { seq: 1, event_type: 'requested', occurred_at: '2026-07-14T09:00:00Z',
-    actor_github_login: null, actor_app_email: 'ana@databricks.com', github_event_at: null, detail: null,
-    promotion_id: 'p1', resource_id: 's1', resource_title: 'Recebíveis' },
+    actor_github_login: null, actor_app_email: 'ana@example.com', github_event_at: null, detail: null,
+    promotion_id: 'p1', resource_id: 's1', resource_title: 'Vendas' },
 ];
 
 function routes(page, { isAdmin = true }: { isAdmin?: boolean } = {}) {
   page.route('**/api/whoami', (r) =>
-    r.fulfill({ json: { email: 'admin@databricks.com', steward: 'pedro@databricks.com', is_admin: isAdmin } }));
+    r.fulfill({ json: { email: 'admin@example.com', steward: 'pedro@example.com', is_admin: isAdmin } }));
   page.route('**/api/admin/rehydrate-events**', (r) => r.fulfill({ json: { events: [] } }));
 }
 
@@ -30,9 +30,9 @@ test('an admin sees the audit list with actor + resource, newest first', async (
   await page.goto('/#/auditoria');
 
   await expect(page.getByRole('heading', { name: 'Auditoria', level: 2 })).toBeVisible();
-  await expect(page.getByText('Recebíveis')).toHaveCount(2);
-  await expect(page.getByText('PSPedro176')).toBeVisible();
-  await expect(page.getByText('ana@databricks.com')).toBeVisible();
+  await expect(page.getByText('Vendas')).toHaveCount(2);
+  await expect(page.getByText('octocat')).toBeVisible();
+  await expect(page.getByText('ana@example.com')).toBeVisible();
   await expect(page.getByText('(somente exibição)')).toBeVisible(); // the app-email row only
 });
 
@@ -46,7 +46,7 @@ test('applying the space/actor filters re-queries with the right params', async 
   await page.goto('/#/auditoria');
 
   await page.getByLabel('Espaço (resource id)').fill('s1');
-  await page.getByLabel('Usuário (login GitHub ou e-mail)').fill('ana@databricks.com');
+  await page.getByLabel('Usuário (login GitHub ou e-mail)').fill('ana@example.com');
   await page.getByRole('button', { name: 'Filtrar' }).click();
 
   await expect.poll(() => seen.some((s) => s.includes('resource_id=s1') && s.includes('actor=ana'))).toBe(true);

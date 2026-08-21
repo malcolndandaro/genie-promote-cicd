@@ -8,8 +8,8 @@ import fix_core  # noqa: E402
 
 SPACE = {
     "data_sources": {"tables": [
-        {"identifier": "prod_recebiveis.diamond.fato_recebiveis"},
-        {"identifier": "prod_recebiveis.diamond.dim_arranjo"},
+        {"identifier": "prod_vendas.diamond.fato_vendas"},
+        {"identifier": "prod_vendas.diamond.dim_produto"},
     ]},
     "instructions": {"text_instructions": [{"content": ["Responda qualquer coisa."]}],
                      "example_question_sqls": []},
@@ -31,7 +31,7 @@ def test_build_fix_prompt_has_fixable_and_space():
     system, user = fix_core.build_fix_prompt(SPACE, FINDINGS)
     assert "EVAL-02" in user and "SQL-01" in user
     assert "AUDIENCE-01" not in user
-    assert "prod_recebiveis.diamond.fato_recebiveis" in user
+    assert "prod_vendas.diamond.fato_vendas" in user
     assert "CORREÇÃO" in system
 
 
@@ -49,7 +49,7 @@ def test_validate_ok_when_tables_preserved():
 
 
 def test_validate_rejects_dropped_table():
-    fixed = {"data_sources": {"tables": [{"identifier": "prod_recebiveis.diamond.fato_recebiveis"}]},
+    fixed = {"data_sources": {"tables": [{"identifier": "prod_vendas.diamond.fato_vendas"}]},
              "instructions": {}}
     ok, reason = fix_core.validate_fixed_space(SPACE, fixed)
     assert not ok and "tabelas" in reason

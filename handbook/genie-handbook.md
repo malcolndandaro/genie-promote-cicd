@@ -1,14 +1,14 @@
 # Genie/AI-BI Handbook — promotion standards
 
 > The knowledge base the **Genie Reviewer** agent grounds on (chunked into Vector
-> Search; one rule = one retrievable chunk, mirroring `bimbo_demo/bimbops_handbook`).
+> Search; one rule = one retrievable chunk, mirroring `reference_pipeline/reference_handbook`).
 > The agent cites a `rule_id` from this handbook on every finding and **never
 > invents rules**. Deterministic checks (JSON schema, `bundle validate`,
 > identifier allowlist) already run on every PR — these rules cover the
 > **semantic / policy** layer those tools cannot see. Findings are written in
 > **Portuguese**.
 >
-> Severity gate (ADR-0002 of `bimbo_demo`, reused): any **BLOCKER** fails the
+> Severity gate (ADR-0002 of `reference_pipeline`, reused): any **BLOCKER** fails the
 > Check Run and blocks merge; **SUGGESTION/STYLE** advise only.
 
 ## What the agent reviews
@@ -42,7 +42,7 @@ warehouse. (Pre-render swaps it; flag if a stray dev warehouse survives.)
 *citation:* `Genie Promotion Handbook › PII › PII-01`
 A prod Space must not expose, **unmasked and to an unauthorized group**, a
 **personal-PII or bank-secrecy column** — **CPF** (individual), account-holder
-identity/data, or raw card data (PAN). **CNPJ of a cedente is a company
+identity/data, or raw card data (PAN). **CNPJ of a cliente is a company
 identifier (business data) and is NOT a blocker by itself** — calibrated after the
 S5 clean-path check false-flagged it. The control is UC column masks / row filters;
 the rule ensures a promotion never widens exposure. Re-identification by joining
@@ -68,7 +68,7 @@ advisory — but the pairs must still exist for the agent's static review.)*
 
 ### EVAL-02 — Instructions should be specific and safe (SUGGESTION)
 *citation:* `Genie Promotion Handbook › Quality › EVAL-02`
-Vague instructions ("answer anything about receivables") invite hallucinated joins
+Vague instructions ("answer anything about sales") invite hallucinated joins
 and wrong numbers — Acme's "different number per team" pain. Prefer scoped,
 trusted-asset-anchored guidance naming the Diamond tables to use.
 

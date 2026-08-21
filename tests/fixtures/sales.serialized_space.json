@@ -1,0 +1,180 @@
+{
+  "version": 2,
+  "data_sources": {
+    "tables": [
+      {
+        "identifier": "dev_vendas.diamond.dim_produto",
+        "column_configs": [
+          {
+            "column_name": "produto",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "categoria",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "descricao",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "dev_vendas.diamond.dim_cliente",
+        "column_configs": [
+          {
+            "column_name": "cliente_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "cnpj",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "nome",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "uf",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      },
+      {
+        "identifier": "dev_vendas.diamond.fato_vendas",
+        "column_configs": [
+          {
+            "column_name": "produto",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "cliente_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "data",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "status",
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "valor",
+            "enable_format_assistance": true
+          }
+        ]
+      }
+    ]
+  },
+  "instructions": {
+    "text_instructions": [
+      {
+        "id": "01ef0000aaaa1111bbbb2222cccc3333",
+        "content": [
+          "Este espaço responde perguntas sobre VENDAS, usando\n",
+          "  exclusivamente as tabelas certificadas da camada `diamond` do catálogo de vendas.\n",
+          "\n",
+          "  Modelo de dados:\n",
+          "  - `fato_vendas`: tabela de fatos. Cada linha é uma venda, com\n",
+          "    `data` (data da venda), `valor` (BRL), `status`, e chaves `cliente_id` e `produto`.\n",
+          "  - `dim_cliente`: o cliente (empresa que realizou a compra) — `nome`, `cnpj`, `uf`.\n",
+          "  - `dim_produto`: o produto e a `categoria` (ELETRONICOS, VESTUARIO, ALIMENTOS, MOVEIS, LIVROS).\n",
+          "\n",
+          "  Regras:\n",
+          "  - Valores são em Reais (BRL); ao somar, rotule como \"volume\" ou \"valor total\".\n",
+          "  - `status` ∈ {PENDENTE, PAGO, CANCELADO, DEVOLVIDO}. Quando o usuário disser\n",
+          "    vendas \"pagas\", filtre por status = 'PAGO', salvo indicação contrária.\n",
+          "  - \"ontem\" = current_date() - 1; \"mês atual\" = a partir de date_trunc('MONTH', current_date()).\n",
+          "  - Sempre faça JOIN pelas chaves indicadas; nunca cruze clientes entre si.\n",
+          "  - Use apenas as três tabelas da camada diamond; não invente colunas nem tabelas.\n",
+          "  - Responda em português, de forma objetiva, e mostre o SQL utilizado."
+        ]
+      }
+    ],
+    "example_question_sqls": [
+      {
+        "id": "01ef0000dddd4444eeee5555ffff6666",
+        "question": [
+          "Qual o volume total de vendas pagas por categoria nos últimos 30 dias?"
+        ],
+        "sql": [
+          "SELECT p.categoria,\n",
+          "         SUM(f.valor) AS volume_total\n",
+          "  FROM dev_vendas.diamond.fato_vendas f\n",
+          "  JOIN dev_vendas.diamond.dim_produto p\n",
+          "    ON f.produto = p.produto\n",
+          "  WHERE f.status = 'PAGO'\n",
+          "    AND f.data >= current_date() - INTERVAL 30 DAYS\n",
+          "  GROUP BY p.categoria\n",
+          "  ORDER BY volume_total DESC;"
+        ]
+      },
+      {
+        "id": "01ef00007777888899990000aaaabbbb",
+        "question": [
+          "Quais os 5 clientes com maior valor de vendas no mês atual, e de qual UF?"
+        ],
+        "sql": [
+          "  SELECT c.nome,\n",
+          "         c.uf,\n",
+          "         SUM(f.valor) AS valor_total\n",
+          "  FROM dev_vendas.diamond.fato_vendas f\n",
+          "  JOIN dev_vendas.diamond.dim_cliente c\n",
+          "    ON f.cliente_id = c.cliente_id\n",
+          "  WHERE f.status = 'PAGO'\n",
+          "    AND f.data >= date_trunc('MONTH', current_date())\n",
+          "  GROUP BY c.nome, c.uf\n",
+          "  ORDER BY valor_total DESC\n",
+          "  LIMIT 5;"
+        ]
+      }
+    ],
+    "join_specs": [
+      {
+        "id": "01ef0000ccccddddeeeeffff00001111",
+        "left": {
+          "identifier": "dev_vendas.diamond.fato_vendas",
+          "alias": "fato_vendas"
+        },
+        "right": {
+          "identifier": "dev_vendas.diamond.dim_cliente",
+          "alias": "dim_cliente"
+        },
+        "sql": [
+          "`fato_vendas`.`cliente_id` = `dim_cliente`.`cliente_id`",
+          "--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_ONE--"
+        ],
+        "instruction": [
+          "Use para trazer nome, cnpj e uf do cliente de cada venda."
+        ]
+      },
+      {
+        "id": "01ef000022223333444455556666aaaa",
+        "left": {
+          "identifier": "dev_vendas.diamond.fato_vendas",
+          "alias": "fato_vendas"
+        },
+        "right": {
+          "identifier": "dev_vendas.diamond.dim_produto",
+          "alias": "dim_produto"
+        },
+        "sql": [
+          "`fato_vendas`.`produto` = `dim_produto`.`produto`",
+          "--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_ONE--"
+        ],
+        "instruction": [
+          "Use para trazer descrição e categoria do produto."
+        ]
+      }
+    ]
+  }
+}

@@ -49,7 +49,7 @@ from github_app import GitHubApp  # noqa: E402
 from promotion_comment import PROMOTION_COMMENT_MARKER, render_promotion_comment  # noqa: E402
 
 LLM = os.environ.get("APP_LLM_ENDPOINT", "databricks-claude-opus-4-8")
-DOMAIN = os.environ.get("APP_DOMAIN", "recebiveis")
+DOMAIN = os.environ.get("APP_DOMAIN", "vendas")
 
 # The ONE fixed Knowledge Assistant every review consults — the CI/CD handbook, global to every
 # Space (no per-Space KA registry anymore; the configurable multi-KA feature was removed as a
@@ -57,19 +57,19 @@ DOMAIN = os.environ.get("APP_DOMAIN", "recebiveis")
 # so it's an env var with the current prod default; set APP_CICD_KA_ENDPOINT to "" to disable the
 # KA advisory entirely. Consumed by `cicd_ka_endpoints()` below, fed to the reviewer as its
 # `ka_endpoints` list — the advisory mechanism (`_ka_advisory_findings`) is unchanged.
-CICD_KA_ENDPOINT = os.environ.get("APP_CICD_KA_ENDPOINT", "ka-c8e6cac1-endpoint")
+CICD_KA_ENDPOINT = os.environ.get("APP_CICD_KA_ENDPOINT", "ka-example-endpoint")
 CICD_KA_NAME = os.environ.get("APP_CICD_KA_NAME", "Handbook CI/CD")
 
 # GitHub PR integration (GH2). The committed source the promotion PR edits is the DEV-shaped
 # serialized_space; CI (scripts/render.sh) rebinds dev_->prod_ at validate/deploy — so the PR
 # touches src/, never build/. The bot's creds live in a Databricks secret scope the app SP reads.
-GH_REPO = os.environ.get("APP_GH_REPO", "malcolndandaro/genie-promote-cicd")
+GH_REPO = os.environ.get("APP_GH_REPO", "example-org/genie-promote-cicd")
 GH_SECRET_SCOPE = os.environ.get("APP_GH_SECRET_SCOPE", "genie_promote")
 # PER-SPACE promotion: each Genie space promotes on its OWN branch + committed file, so concurrent
 # promotions of different spaces never collide on a shared PR. A space's SLUG keys the branch, the
 # committed artifact path, AND the generated prod genie_spaces resource (scripts/render.sh). Friendly/
 # legacy slugs are pinned via APP_SPACE_SLUGS (JSON {space_id: slug}) — e.g. the canonical demo space
-# keeps "receivables" so its existing file/PR/resource are preserved; otherwise the slug is derived
+# keeps "sales" so its existing file/PR/resource are preserved; otherwise the slug is derived
 # from the id (prefixed so it's a valid branch + DABs resource key).
 GH_PROMOTION_BRANCH_PREFIX = os.environ.get("APP_GH_PROMOTION_BRANCH_PREFIX", "promote")
 GH_GENIE_SRC_DIR = "src/genie"  # kept for back-compat; the registry owns per-kind dirs now

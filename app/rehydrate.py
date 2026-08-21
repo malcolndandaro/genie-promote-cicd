@@ -71,7 +71,7 @@ for _p in ("genie_reviewer", "scripts"):
 import authz  # noqa: E402  (A2 — verified identity + the single assert_can_access guard)
 import pre_render  # noqa: E402  (already-bidirectional rebind/find_violations, S4/ADR-0003)
 
-DOMAIN = os.environ.get("APP_DOMAIN", "recebiveis")
+DOMAIN = os.environ.get("APP_DOMAIN", "vendas")
 # The dev warehouse a rehydrated Space is bound to — a create/update param, NOT part of the
 # serialized_space payload (SP1: "warehouse binding is a separate parameter"). Config-driven
 # (ADR-0004): a second customer sets this env var, never a hardcoded id.

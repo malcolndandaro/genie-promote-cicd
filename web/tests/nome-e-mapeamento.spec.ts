@@ -13,7 +13,7 @@ const cleanReview = {
   allowlist_violations: [],
   timeline: [{ key: 'review', label: 'Revisão', status: 'pass' }],
 };
-const PR = { number: 9, url: 'https://github.com/malcolndandaro/genie-promote-cicd/pull/9' };
+const PR = { number: 9, url: 'https://github.com/example-org/genie-promote-cicd/pull/9' };
 
 async function openAdvancedMapping(page: Page): Promise<void> {
   await page.getByText('Opções avançadas de de-para', { exact: true }).click();
@@ -21,19 +21,19 @@ async function openAdvancedMapping(page: Page): Promise<void> {
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/whoami', (route) =>
-    route.fulfill({ json: { email: 'malcoln@databricks.com', steward: 'pedro@databricks.com', is_admin: false } }),
+    route.fulfill({ json: { email: 'sample@example.com', steward: 'pedro@example.com', is_admin: false } }),
   );
   await page.route('**/api/resources', (route) =>
-    route.fulfill({ json: { resources: [{ id: 'sp1', title: 'Recebíveis', kind: 'genie_space', env: 'dev' }] } }),
+    route.fulfill({ json: { resources: [{ id: 'sp1', title: 'Vendas', kind: 'genie_space', env: 'dev' }] } }),
   );
   await page.route('**/api/promotions**', (r) => r.fulfill({ json: { promotions: [] } }));
   await page.route('**/api/promote/preview**', (route) =>
     route.fulfill({
       json: {
-        title: 'Recebíveis',
+        title: 'Vendas',
         tables: [{
-          source: 'dev_recebiveis.diamond.fato_recebiveis',
-          default_target: 'prod_recebiveis.diamond.fato_recebiveis',
+          source: 'dev_vendas.diamond.fato_vendas',
+          default_target: 'prod_vendas.diamond.fato_vendas',
         }],
       },
     }),
@@ -42,11 +42,11 @@ test.beforeEach(async ({ page }) => {
 
 test('the prod Space name is pre-filled with the dev title and editable', async ({ page }) => {
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
 
   const nameInput = page.getByLabel('Nome do recurso em produção');
-  await expect(nameInput).toHaveValue('Recebíveis');
-  await nameInput.fill('Recebíveis PROD');
+  await expect(nameInput).toHaveValue('Vendas');
+  await nameInput.fill('Vendas PROD');
 
   let posted: Record<string, unknown> | undefined;
   await page.route('**/api/promote', (route) => {
@@ -56,12 +56,12 @@ test('the prod Space name is pre-filled with the dev title and editable', async 
   await confirmPilotPromotion(page);
 
   await expect(page.getByText('Rascunho pronto:')).toBeVisible();
-  expect(posted).toMatchObject({ resource_id: 'sp1', resource_title: 'Recebíveis PROD' });
+  expect(posted).toMatchObject({ resource_id: 'sp1', resource_title: 'Vendas PROD' });
 });
 
 test('confirming without editing the name sends the dev title unchanged', async ({ page }) => {
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
 
   let posted: Record<string, unknown> | undefined;
   await page.route('**/api/promote', (route) => {
@@ -71,23 +71,23 @@ test('confirming without editing the name sends the dev title unchanged', async 
   await confirmPilotPromotion(page);
 
   await expect(page.getByText('Rascunho pronto:')).toBeVisible();
-  expect(posted).toMatchObject({ resource_title: 'Recebíveis' });
+  expect(posted).toMatchObject({ resource_title: 'Vendas' });
   expect(posted).not.toHaveProperty('table_mapping');
 });
 
 test('shows the de-para pre-filled with the default target and sends only the OVERRIDDEN row', async ({ page }) => {
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await openAdvancedMapping(page);
 
   await expect(page.getByText('De-para de tabelas')).toBeVisible();
-  await expect(page.getByText('dev_recebiveis.diamond.fato_recebiveis')).toBeVisible();
-  const targetInput = page.getByLabel('Tabela em produção para dev_recebiveis.diamond.fato_recebiveis');
-  await expect(targetInput).toHaveValue('prod_recebiveis.diamond.fato_recebiveis');
+  await expect(page.getByText('dev_vendas.diamond.fato_vendas')).toBeVisible();
+  const targetInput = page.getByLabel('Tabela em produção para dev_vendas.diamond.fato_vendas');
+  await expect(targetInput).toHaveValue('prod_vendas.diamond.fato_vendas');
   // "Restaurar padrão" is hidden while the row still matches the default.
   await expect(page.getByRole('button', { name: 'Restaurar padrão' })).toHaveCount(0);
 
-  await targetInput.fill('prod_recebiveis.diamond.fato_recebiveis_v2');
+  await targetInput.fill('prod_vendas.diamond.fato_vendas_v2');
   await expect(page.getByRole('button', { name: 'Restaurar padrão' })).toBeVisible();
 
   let posted: Record<string, unknown> | undefined;
@@ -99,20 +99,20 @@ test('shows the de-para pre-filled with the default target and sends only the OV
 
   await expect(page.getByText('Rascunho pronto:')).toBeVisible();
   expect(posted?.table_mapping).toEqual({
-    'dev_recebiveis.diamond.fato_recebiveis': 'prod_recebiveis.diamond.fato_recebiveis_v2',
+    'dev_vendas.diamond.fato_vendas': 'prod_vendas.diamond.fato_vendas_v2',
   });
 });
 
 test('"Restaurar padrão" resets an edited row back to the default target', async ({ page }) => {
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await openAdvancedMapping(page);
 
-  const targetInput = page.getByLabel('Tabela em produção para dev_recebiveis.diamond.fato_recebiveis');
-  await targetInput.fill('prod_recebiveis.diamond.custom');
+  const targetInput = page.getByLabel('Tabela em produção para dev_vendas.diamond.fato_vendas');
+  await targetInput.fill('prod_vendas.diamond.custom');
   await page.getByRole('button', { name: 'Restaurar padrão' }).click();
 
-  await expect(targetInput).toHaveValue('prod_recebiveis.diamond.fato_recebiveis');
+  await expect(targetInput).toHaveValue('prod_vendas.diamond.fato_vendas');
   await expect(page.getByRole('button', { name: 'Restaurar padrão' })).toHaveCount(0);
 });
 
@@ -122,10 +122,10 @@ test('a preview load failure degrades gracefully — the name still defaults and
   );
 
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
 
   // The name still pre-fills synchronously from the already-known dev title — no network wait.
-  await expect(page.getByLabel('Nome do recurso em produção')).toHaveValue('Recebíveis');
+  await expect(page.getByLabel('Nome do recurso em produção')).toHaveValue('Vendas');
   await expect(page.getByText('Não foi possível carregar o de-para de tabelas')).toBeVisible();
 
   let posted: Record<string, unknown> | undefined;
@@ -136,7 +136,7 @@ test('a preview load failure degrades gracefully — the name still defaults and
   await confirmPilotPromotion(page);
 
   await expect(page.getByText('Rascunho pronto:')).toBeVisible();
-  expect(posted).toMatchObject({ resource_title: 'Recebíveis' });
+  expect(posted).toMatchObject({ resource_title: 'Vendas' });
   expect(posted).not.toHaveProperty('table_mapping'); // no override to send — degrades to plain rebind
 });
 
@@ -151,46 +151,46 @@ test('re-requesting the SAME space after a completed promotion resets the name/m
   });
 
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
 
   const nameInput = page.getByLabel('Nome do recurso em produção');
-  await nameInput.fill('Recebíveis PROD');
+  await nameInput.fill('Vendas PROD');
   await openAdvancedMapping(page);
-  const targetInput = page.getByLabel('Tabela em produção para dev_recebiveis.diamond.fato_recebiveis');
-  await targetInput.fill('prod_recebiveis.diamond.fato_recebiveis_v2');
+  const targetInput = page.getByLabel('Tabela em produção para dev_vendas.diamond.fato_vendas');
+  await targetInput.fill('prod_vendas.diamond.fato_vendas_v2');
   await confirmPilotPromotion(page);
   await expect(page.getByText('Rascunho pronto:')).toBeVisible();
   expect(posted).toHaveLength(1);
-  expect(posted[0]).toMatchObject({ resource_title: 'Recebíveis PROD' });
+  expect(posted[0]).toMatchObject({ resource_title: 'Vendas PROD' });
   expect(posted[0]?.table_mapping).toBeTruthy();
 
   // Re-select the SAME space without editing anything — the form must come back pre-filled with
   // the PLAIN dev title/default mapping (fresh preview), not the prior round's edit.
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
-  await expect(page.getByLabel('Nome do recurso em produção')).toHaveValue('Recebíveis');
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
+  await expect(page.getByLabel('Nome do recurso em produção')).toHaveValue('Vendas');
   await expect(page.getByRole('button', { name: 'Restaurar padrão' })).toHaveCount(0);
   await confirmPilotPromotion(page);
   await expect(page.getByText('Rascunho pronto:')).toBeVisible();
 
   expect(posted).toHaveLength(2);
-  expect(posted[1]).toMatchObject({ resource_title: 'Recebíveis' });
+  expect(posted[1]).toMatchObject({ resource_title: 'Vendas' });
   expect(posted[1]).not.toHaveProperty('table_mapping'); // the stale override did NOT ride along
 });
 
 test('cancelling the confirmation panel discards any declared name/mapping', async ({ page }) => {
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
 
   const nameInput = page.getByLabel('Nome do recurso em produção');
   await nameInput.fill('Nome temporário');
   await openAdvancedMapping(page);
-  const targetInput = page.getByLabel('Tabela em produção para dev_recebiveis.diamond.fato_recebiveis');
-  await targetInput.fill('prod_recebiveis.diamond.custom');
+  const targetInput = page.getByLabel('Tabela em produção para dev_vendas.diamond.fato_vendas');
+  await targetInput.fill('prod_vendas.diamond.custom');
 
   await page.getByRole('button', { name: '← Escolher outro recurso' }).click();
 
   // Re-choosing the same space starts clean — the previously edited name/mapping are gone.
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
-  await expect(page.getByLabel('Nome do recurso em produção')).toHaveValue('Recebíveis');
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
+  await expect(page.getByLabel('Nome do recurso em produção')).toHaveValue('Vendas');
   await expect(page.getByRole('button', { name: 'Restaurar padrão' })).toHaveCount(0);
 });

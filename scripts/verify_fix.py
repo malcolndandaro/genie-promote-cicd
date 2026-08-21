@@ -20,18 +20,18 @@ LLM = "databricks-claude-opus-4-8"
 BAD = {
     "version": 2,
     "data_sources": {"tables": [
-        {"identifier": "prod_recebiveis.diamond.fato_recebiveis",
-         "column_configs": [{"column_name": "valor"}, {"column_name": "arranjo"}]},
-        {"identifier": "prod_recebiveis.diamond.dim_arranjo",
-         "column_configs": [{"column_name": "arranjo"}, {"column_name": "bandeira"}]},
+        {"identifier": "prod_vendas.diamond.fato_vendas",
+         "column_configs": [{"column_name": "valor"}, {"column_name": "produto"}]},
+        {"identifier": "prod_vendas.diamond.dim_produto",
+         "column_configs": [{"column_name": "produto"}, {"column_name": "categoria"}]},
     ]},
     "instructions": {
-        "text_instructions": [{"content": ["Responda qualquer coisa sobre recebíveis."]}],
+        "text_instructions": [{"content": ["Responda qualquer coisa sobre vendas."]}],
         "example_question_sqls": [
-            {"question": ["Volume por bandeira?"],
-             "sql": ["select * from prod_recebiveis.diamond.fato_recebiveis f join prod_recebiveis.diamond.dim_arranjo a on f.arranjo = a.arranjo"]},
-            {"question": ["Top arranjos?"], "sql": ["select * from prod_recebiveis.diamond.dim_arranjo"]},
-            {"question": ["Total?"], "sql": ["select count(*) from prod_recebiveis.diamond.fato_recebiveis"]},
+            {"question": ["Volume por categoria?"],
+             "sql": ["select * from prod_vendas.diamond.fato_vendas f join prod_vendas.diamond.dim_produto a on f.produto = a.produto"]},
+            {"question": ["Top produtos?"], "sql": ["select * from prod_vendas.diamond.dim_produto"]},
+            {"question": ["Total?"], "sql": ["select count(*) from prod_vendas.diamond.fato_vendas"]},
         ],
     },
 }

@@ -9,11 +9,11 @@
  * wrong path.
  */
 
-/** `Painel de Recebíveis — Volume por Bandeira` -> `painel_de_recebiveis_volume_por_bandeira`. */
+/** `Painel de Vendas — Volume por Categoria` -> `painel_de_vendas_volume_por_categoria`. */
 export function resourceName(title: string): string {
   const folded = (title ?? '')
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '') // strip combining marks: Recebíveis -> Recebiveis
+    .replace(/[̀-ͯ]/g, '') // strip combining marks: Região -> Regiao
     .toLowerCase();
   return folded
     .replace(/[^a-z0-9]+/g, '_')

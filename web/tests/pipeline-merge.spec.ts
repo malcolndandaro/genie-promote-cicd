@@ -5,7 +5,7 @@ import { confirmPilotPromotion } from './promotion-helpers';
 // The first 3 steps come from the review verdict; pr_review/merge/approval/deploy are driven by the
 // polled live status — reflect, never assert.
 
-const PR = { number: 42, url: 'https://github.com/malcolndandaro/genie-promote-cicd/pull/42' };
+const PR = { number: 42, url: 'https://github.com/example-org/genie-promote-cicd/pull/42' };
 
 const review = {
   findings: [],
@@ -32,10 +32,10 @@ const liveStatus = (over: Record<string, unknown> = {}) => ({
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/whoami', (route) =>
-    route.fulfill({ json: { email: 'malcoln@databricks.com', steward: 'pedro@databricks.com' } }),
+    route.fulfill({ json: { email: 'sample@example.com', steward: 'pedro@example.com' } }),
   );
   await page.route('**/api/resources', (route) =>
-    route.fulfill({ json: { resources: [{ id: 'sp1', title: 'Recebíveis', kind: 'genie_space', env: 'dev' }] } }),
+    route.fulfill({ json: { resources: [{ id: 'sp1', title: 'Vendas', kind: 'genie_space', env: 'dev' }] } }),
   );
   await page.route('**/api/promote', (route) => route.fulfill({ json: { review, pr: PR } }));
 });
@@ -43,7 +43,7 @@ test.beforeEach(async ({ page }) => {
 async function promote(page: import('@playwright/test').Page, status: unknown) {
   await page.route(`**/api/promote/${PR.number}/status`, (route) => route.fulfill({ json: status }));
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await confirmPilotPromotion(page);
 }
 
@@ -99,7 +99,7 @@ test('checks_failed → "Checagens" step shows reprovado with an expandable PT d
       name: 'AUDIENCE-01 — validate the declared Space audience',
       conclusion: 'failure',
       summary: "🔴 AUDIENCE-01 — promoção bloqueada (1 achado)\nprincipal inválido: users",
-      details_url: 'https://github.com/malcolndandaro/genie-promote-cicd/pull/42/checks',
+      details_url: 'https://github.com/example-org/genie-promote-cicd/pull/42/checks',
     },
   ];
   await promote(page, liveStatus({ checks: 'failure', phase: 'checks_failed', checks_detail: detail }));
@@ -137,7 +137,7 @@ test('deploy_failed → Deploy step shows reprovado with an expandable PT detail
       deploy_detail: {
         failed_step: 'Apply declared access',
         summary: "AttributeError: 'dict' object has no attribute 'as_dict'",
-        details_url: 'https://github.com/malcolndandaro/genie-promote-cicd/actions/runs/9/jobs/101',
+        details_url: 'https://github.com/example-org/genie-promote-cicd/actions/runs/9/jobs/101',
       },
     }),
   );
@@ -151,7 +151,7 @@ test('deploy_failed → Deploy step shows reprovado with an expandable PT detail
   ).toBeVisible();
   await expect(pipeline.getByRole('link', { name: 'Ver log no GitHub ↗' })).toHaveAttribute(
     'href',
-    'https://github.com/malcolndandaro/genie-promote-cicd/actions/runs/9/jobs/101',
+    'https://github.com/example-org/genie-promote-cicd/actions/runs/9/jobs/101',
   );
 });
 
@@ -188,7 +188,7 @@ test('deployed with a resolved prod_space_id + prod_host → shows the "Abrir Ge
 }) => {
   await page.route('**/api/whoami', (route) =>
     route.fulfill({
-      json: { email: 'malcoln@databricks.com', steward: 'pedro@databricks.com',
+      json: { email: 'sample@example.com', steward: 'pedro@example.com',
              prod_host: 'prod.example.com' },
     }),
   );
@@ -203,7 +203,7 @@ test('deployed but prod_space_id could not be resolved (no/ambiguous title match
 }) => {
   await page.route('**/api/whoami', (route) =>
     route.fulfill({
-      json: { email: 'malcoln@databricks.com', steward: 'pedro@databricks.com',
+      json: { email: 'sample@example.com', steward: 'pedro@example.com',
              prod_host: 'prod.example.com' },
     }),
   );
@@ -224,7 +224,7 @@ test('not yet deployed (merged, awaiting deploy) → the deep-link never shows e
 }) => {
   await page.route('**/api/whoami', (route) =>
     route.fulfill({
-      json: { email: 'malcoln@databricks.com', steward: 'pedro@databricks.com',
+      json: { email: 'sample@example.com', steward: 'pedro@example.com',
              prod_host: 'prod.example.com' },
     }),
   );

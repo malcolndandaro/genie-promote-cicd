@@ -14,16 +14,16 @@ def _render_repo(tmp_path: Path, sidecar_name: str, sidecar: dict) -> Path:
     shutil.copy2(ROOT / "scripts" / "render.sh", tmp_path / "scripts" / "render.sh")
     shutil.copy2(ROOT / "scripts" / "pre_render.py", tmp_path / "scripts" / "pre_render.py")
     shutil.copy2(
-        ROOT / "tests" / "fixtures" / "receivables.serialized_space.json",
-        tmp_path / "src" / "genie" / "receivables.serialized_space.json",
+        ROOT / "tests" / "fixtures" / "sales.serialized_space.json",
+        tmp_path / "src" / "genie" / "sales.serialized_space.json",
     )
-    (tmp_path / "src" / "genie" / "receivables.title").write_text(
-        "Recebíveis\n", encoding="utf-8"
+    (tmp_path / "src" / "genie" / "sales.title").write_text(
+        "Vendas\n", encoding="utf-8"
     )
     (tmp_path / "src" / "genie" / sidecar_name).write_text(
         json.dumps(sidecar), encoding="utf-8"
     )
-    env = {**os.environ, "FROM_ENV": "dev", "DOMAIN": "recebiveis"}
+    env = {**os.environ, "FROM_ENV": "dev", "DOMAIN": "vendas"}
     subprocess.run(
         ["bash", "scripts/render.sh", "prod"],
         cwd=tmp_path,
@@ -37,7 +37,7 @@ def _render_repo(tmp_path: Path, sidecar_name: str, sidecar: dict) -> Path:
 
 def test_render_materializes_only_canonical_audience_after_workflow_switch(tmp_path):
     payload = {"principals": [{"principal": "finance-users", "is_group": True}]}
-    built = _render_repo(tmp_path, "receivables.audience.json", payload)
+    built = _render_repo(tmp_path, "sales.audience.json", payload)
 
-    assert json.loads((built / "receivables.audience.json").read_text()) == payload
-    assert "receivables.audience.json" in {path.name for path in built.iterdir()}
+    assert json.loads((built / "sales.audience.json").read_text()) == payload
+    assert "sales.audience.json" in {path.name for path in built.iterdir()}

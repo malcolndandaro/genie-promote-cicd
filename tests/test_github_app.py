@@ -429,14 +429,14 @@ _MERGED_PR = {"number": 1, "state": "closed", "merged": True, "head": {"sha": "s
 
 def test_audit_facts_returns_github_merger_and_approver_with_timestamps():
     # LB4: the cold-path enrichment reconcile uses for GitHub-sourced governance identities.
-    pull = {**_MERGED_PR, "merged_by": {"login": "PSPedro176"}, "merged_at": "2026-06-26T13:00:00Z"}
+    pull = {**_MERGED_PR, "merged_by": {"login": "octocat"}, "merged_at": "2026-06-26T13:00:00Z"}
     reviews = [
         {"user": {"login": "someone"}, "state": "COMMENTED", "submitted_at": "2026-06-26T11:00:00Z"},
-        {"user": {"login": "PSPedro176"}, "state": "APPROVED", "submitted_at": "2026-06-26T12:00:00Z"},
+        {"user": {"login": "octocat"}, "state": "APPROVED", "submitted_at": "2026-06-26T12:00:00Z"},
     ]
     facts = _status_transport(pull, [], [], reviews=reviews).audit_facts(1)
-    assert facts == {"merged_by": "PSPedro176", "merged_at": "2026-06-26T13:00:00Z",
-                     "review_approver": "PSPedro176", "review_approved_at": "2026-06-26T12:00:00Z"}
+    assert facts == {"merged_by": "octocat", "merged_at": "2026-06-26T13:00:00Z",
+                     "review_approver": "octocat", "review_approved_at": "2026-06-26T12:00:00Z"}
 
 
 def test_audit_facts_tolerant_when_unmerged_and_no_approval():
@@ -484,13 +484,13 @@ def test_checks_detail_falls_back_to_annotations_when_output_is_empty():
     ann = {9: [
         {"annotation_level": "failure", "message": "🔴 AUDIENCE-01 — promoção bloqueada (1 achado)"},
         {"annotation_level": "failure",
-         "message": "'users' não tem SELECT em prod_recebiveis.diamond.dim_arranjo"},
+         "message": "'users' não tem SELECT em prod_vendas.diamond.dim_produto"},
         {"annotation_level": "failure", "message": "Process completed with exit code 1."},
     ]}
     s = _status_transport(_OPEN_PR, [run], [], annotations=ann).get_status(1)
     detail = s["checks_detail"][0]
     assert detail["summary"] == ("🔴 AUDIENCE-01 — promoção bloqueada (1 achado)\n"
-                                 "'users' não tem SELECT em prod_recebiveis.diamond.dim_arranjo")
+                                 "'users' não tem SELECT em prod_vendas.diamond.dim_produto")
     assert "exit code" not in detail["summary"]  # GitHub's own noise annotation is filtered out
     assert detail["details_url"] == "https://x/9"  # falls back to html_url (no details_url given)
 
@@ -1017,12 +1017,12 @@ def _reader_transport(env_response=None, protection_response=None):
 def test_get_environment_reviewers_extracts_logins():
     body = {"protection_rules": [
         {"type": "required_reviewers", "reviewers": [
-            {"reviewer": {"login": "pedro-gh"}}, {"reviewer": {"login": "malcoln-gh"}}]},
+            {"reviewer": {"login": "pedro-gh"}}, {"reviewer": {"login": "sample-gh"}}]},
         {"type": "wait_timer"},  # a non-reviewer rule must be ignored, not crash
     ]}
     gh = GitHubApp(owner="o", repo="r", transport=_reader_transport(env_response=(200, body)),
                   token_provider=lambda: "tok")
-    assert gh.get_environment_reviewers("prod") == ["pedro-gh", "malcoln-gh"]
+    assert gh.get_environment_reviewers("prod") == ["pedro-gh", "sample-gh"]
 
 
 def test_get_environment_reviewers_missing_environment_is_empty_not_error():

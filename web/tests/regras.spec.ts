@@ -17,12 +17,12 @@ function mockAdminScreen(page: import('@playwright/test').Page, overridesInit: R
   let overrides = overridesInit;
 
   page.route('**/api/whoami', (r) =>
-    r.fulfill({ json: { email: 'admin@databricks.com', steward: 'pedro@databricks.com', is_admin: true } }),
+    r.fulfill({ json: { email: 'admin@example.com', steward: 'pedro@example.com', is_admin: true } }),
   );
   page.route('**/api/resources', (r) => r.fulfill({ json: { resources: [] } }));
   page.route('**/api/promotions**', (r) => r.fulfill({ json: { promotions: [] } }));
   page.route('**/api/admin/roles', (r) =>
-    r.fulfill({ json: { roles: [], bootstrap_env: { admins: ['admin@databricks.com'], stewards: [] } } }),
+    r.fulfill({ json: { roles: [], bootstrap_env: { admins: ['admin@example.com'], stewards: [] } } }),
   );
   page.route('**/api/admin/drift', (r) => r.fulfill({ json: { has_drift: false, has_unknown: false, findings: [] } }));
 
@@ -52,7 +52,7 @@ function mockAdminScreen(page: import('@playwright/test').Page, overridesInit: R
     const row = {
       rule_id: body.rule_id, is_custom: body.is_custom ?? false, enabled: body.enabled ?? true,
       severity: body.severity ?? null, params: body.params ?? null, content: body.content ?? null,
-      citation: body.citation ?? null, updated_by: 'admin@databricks.com', updated_at: now,
+      citation: body.citation ?? null, updated_by: 'admin@example.com', updated_at: now,
     };
     overrides = [...overrides.filter((o) => o.rule_id !== row.rule_id), row];
     return route.fulfill({ json: { rule: row } });
@@ -137,7 +137,7 @@ test('a configurable rule with an override can be reset back to default', async 
   // ENV-01 is locked and never shows one.
   mockAdminScreen(page, [
     { rule_id: 'SQL-01', is_custom: false, enabled: false, severity: null, params: null,
-      content: null, citation: null, updated_by: 'admin@databricks.com', updated_at: '2026-07-01T00:00:00Z' },
+      content: null, citation: null, updated_by: 'admin@example.com', updated_at: '2026-07-01T00:00:00Z' },
   ]);
   await page.goto('/#/configuracoes');
 
@@ -173,7 +173,7 @@ test('a custom rule can be DISABLED (kept) separately from being removed', async
   // payload (isCustom+severity+content+citation) or the backend rejects it.
   mockAdminScreen(page, [
     { rule_id: 'CUSTOM-9', is_custom: true, enabled: true, severity: 'SUGGESTION', params: null,
-      content: 'evite abreviações', citation: 'Padrão interno', updated_by: 'admin@databricks.com',
+      content: 'evite abreviações', citation: 'Padrão interno', updated_by: 'admin@example.com',
       updated_at: '2026-07-16T00:00:00Z' },
   ]);
   await page.goto('/#/configuracoes');
@@ -220,7 +220,7 @@ test('editing a configurable rule\'s text persists as an override', async ({ pag
   await rulesCard(page).getByRole('button', { name: 'Atualizar' }).click();
   const refreshed = page.locator('li').filter({ hasText: 'SQL-01' });
   await expect(refreshed.getByText('sempre alias com AS, nunca SELECT *')).toBeVisible();
-  await expect(refreshed.getByText('Editado por admin@databricks.com')).toBeVisible();
+  await expect(refreshed.getByText('Editado por admin@example.com')).toBeVisible();
 });
 
 test('pipeline-locked ENV-01 is read-only: no toggle, no edit, informative text', async ({ page }) => {

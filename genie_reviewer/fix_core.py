@@ -1,7 +1,7 @@
 """/genie-fix core (S6) — pure, unit-testable.
 
 Asks the LLM for a COMPLETE corrected serialized_space that resolves the auto-fixable
-findings, then validates structure before the bot pushes (mirrors bimbo fix_pr.py, but
+findings, then validates structure before the bot pushes (mirrors reference fix_pr.py, but
 the artifact is a Genie serialized_space JSON, not a code file).
 
 Auto-fixable: instruction/SQL/semantic edits (EVAL-02 vague instructions, SQL-01

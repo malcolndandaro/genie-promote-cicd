@@ -39,8 +39,8 @@ def store(clock):
 
 def _mk(store, *, external_id=101, requester="ana@acme.com", resource_id="space-1"):
     return store.create_promotion(
-        resource_id=resource_id, resource_kind="genie_space", resource_title="Recebíveis",
-        requester_email=requester, branch="promote/recebiveis", current_phase="open",
+        resource_id=resource_id, resource_kind="genie_space", resource_title="Vendas",
+        requester_email=requester, branch="promote/vendas", current_phase="open",
         live_status={"phase": "open"}, change_provider="github", external_id=str(external_id),
         external_url=f"https://gh/change/{external_id}")
 
@@ -64,9 +64,9 @@ def test_provider_neutral_change_request_round_trip(store):
     p = store.create_promotion(
         resource_id="space-1",
         resource_kind="genie_space",
-        resource_title="Recebíveis",
+        resource_title="Vendas",
         requester_email="ana@acme.com",
-        branch="promote/recebiveis",
+        branch="promote/vendas",
         current_phase="open",
         live_status=None,
         change_provider="github",
@@ -120,14 +120,14 @@ def test_audit_trail_is_append_only_with_monotonic_seq(store):
     p = _mk(store)
     e1 = store.append_audit_event(p.id, "requested", actor_app_email="ana@acme.com")
     e2 = store.append_audit_event(p.id, "pr_opened", actor_github_login="genie-promote-bot")
-    e3 = store.append_audit_event(p.id, "merged", actor_github_login="PSPedro176",
+    e3 = store.append_audit_event(p.id, "merged", actor_github_login="octocat",
                                   github_event_at=datetime(2026, 2, 1, tzinfo=timezone.utc))
     assert [e.seq for e in (e1, e2, e3)] == [1, 2, 3]       # monotonic per promotion
     events = store.list_audit_events(p.id)
     assert [e.event_type for e in events] == ["requested", "pr_opened", "merged"]
     # governance attribution: github login authoritative, app email display-only (only on requested)
     assert events[0].actor_app_email == "ana@acme.com" and events[0].actor_github_login is None
-    assert events[2].actor_github_login == "PSPedro176"
+    assert events[2].actor_github_login == "octocat"
     # append-only: the store exposes no update/delete for events
     assert not any(hasattr(store, m) for m in ("update_audit_event", "delete_audit_event"))
 
@@ -174,14 +174,14 @@ def test_deployment_attempt_upserts_latest_provider_evidence(store):
         **base, "mutation_started": True,
         "completed_stages": ["preflight", "bundle_deploy", "resolve_space"],
         "current_stage": "assert_app_manage", "failed_stage": "assert_app_manage",
-        "target_ids": {"receivables": "space-1"}, "reason": "permission timeout",
+        "target_ids": {"sales": "space-1"}, "reason": "permission timeout",
         "terminal_state": "partial_failed",
     })
     attempts = store.list_deployment_attempts(p.id)
     assert len(attempts) == 1
     assert attempts[0].terminal_state == "partial_failed"
     assert attempts[0].mutation_started is True
-    assert attempts[0].target_ids == {"receivables": "space-1"}
+    assert attempts[0].target_ids == {"sales": "space-1"}
 
 
 def test_migrate_delegates(store):
@@ -228,15 +228,15 @@ def test_build_store_succeeds_with_a_working_backend():
 
 _AUDIENCE = {"principals": [{"principal": "data_analysts", "is_group": True}]}
 
-_TABLE_MAPPING = {"dev_recebiveis.diamond.dim_cedente": "prod_recebiveis.diamond.dim_cedente_v2"}
+_TABLE_MAPPING = {"dev_vendas.diamond.dim_cliente": "prod_vendas.diamond.dim_cliente_v2"}
 
 
 def test_promotion_persists_and_round_trips_the_declared_table_mapping(store):
     p = store.create_promotion(
-        resource_id="space-1", resource_kind="genie_space", resource_title="Recebíveis",
+        resource_id="space-1", resource_kind="genie_space", resource_title="Vendas",
         requester_email="ana@acme.com", change_provider="github", external_id="101",
         external_url="https://gh/change/101",
-        branch="promote/recebiveis", current_phase="open", live_status=None,
+        branch="promote/vendas", current_phase="open", live_status=None,
         audience_spec=_AUDIENCE, table_mapping=_TABLE_MAPPING)
     assert p.audience_spec == _AUDIENCE
     assert p.table_mapping == _TABLE_MAPPING
@@ -255,10 +255,10 @@ def test_promotion_table_mapping_defaults_to_none_when_not_declared(store):
 def test_declarations_survive_a_re_review_snapshot_without_being_overwritten(store):
     """A re-review snapshot does not clobber the Promotion declarations."""
     p = store.create_promotion(
-        resource_id="space-1", resource_kind="genie_space", resource_title="Recebíveis",
+        resource_id="space-1", resource_kind="genie_space", resource_title="Vendas",
         requester_email="ana@acme.com", change_provider="github", external_id="101",
         external_url="https://gh/change/101",
-        branch="promote/recebiveis", current_phase="open", live_status=None,
+        branch="promote/vendas", current_phase="open", live_status=None,
         audience_spec=_AUDIENCE, table_mapping=_TABLE_MAPPING)
     store.append_snapshot(p.id, gate_conclusion="failure", gate_summary="blocked",
                           findings=[], eval=None, timeline=[])
@@ -273,16 +273,16 @@ def test_update_declarations_refreshes_title_audience_and_table_mapping(store):
     three outright (no merge), same as a re-request's own semantics: whatever the LATEST request
     declared is what's stored."""
     p = store.create_promotion(
-        resource_id="space-1", resource_kind="genie_space", resource_title="Recebíveis v1",
+        resource_id="space-1", resource_kind="genie_space", resource_title="Vendas v1",
         requester_email="ana@acme.com", change_provider="github", external_id="101",
         external_url="https://gh/change/101",
-        branch="promote/recebiveis", current_phase="open", live_status=None,
+        branch="promote/vendas", current_phase="open", live_status=None,
         audience_spec=_AUDIENCE)
     new_audience = {"principals": [{"principal": "bob@acme.com", "is_group": False}]}
-    store.update_declarations(p.id, resource_title="Recebíveis v2", audience_spec=new_audience,
+    store.update_declarations(p.id, resource_title="Vendas v2", audience_spec=new_audience,
                               table_mapping=_TABLE_MAPPING)
     got = store.get_promotion(p.id)
-    assert got.resource_title == "Recebíveis v2"
+    assert got.resource_title == "Vendas v2"
     assert got.audience_spec == new_audience
     assert got.table_mapping == _TABLE_MAPPING
 
@@ -290,10 +290,10 @@ def test_update_declarations_refreshes_title_audience_and_table_mapping(store):
 def test_update_declarations_can_clear_optional_mapping(store):
     """Declare-latest-wins clears an optional mapping while retaining the required audience."""
     p = store.create_promotion(
-        resource_id="space-1", resource_kind="genie_space", resource_title="Recebíveis",
+        resource_id="space-1", resource_kind="genie_space", resource_title="Vendas",
         requester_email="ana@acme.com", change_provider="github", external_id="101",
         external_url="https://gh/change/101",
-        branch="promote/recebiveis", current_phase="open", live_status=None,
+        branch="promote/vendas", current_phase="open", live_status=None,
         audience_spec=_AUDIENCE, table_mapping=_TABLE_MAPPING)
     store.update_declarations(
         p.id, resource_title=None, audience_spec=_AUDIENCE, table_mapping=None)
@@ -323,7 +323,7 @@ def test_list_recent_audit_events_cross_promotion_newest_first_joined_bounded(st
     assert [r["event_type"] for r in rows] == ["pr_opened", "requested", "requested"]
     assert rows[0]["promotion_id"] == p1.id
     # each row is joined with its Promotion's resource fields
-    assert rows[0]["resource_id"] == "space-A" and rows[0]["resource_title"] == "Recebíveis"
+    assert rows[0]["resource_id"] == "space-A" and rows[0]["resource_title"] == "Vendas"
     assert {r["resource_id"] for r in rows} == {"space-A", "space-B"}
     # limit truncates the OLDEST, never the newest
     top1 = store.list_recent_audit_events(limit=1)
@@ -383,10 +383,10 @@ def test_append_rehydrate_event_round_trips_with_no_promotion(store):
     # The whole point (F1 follow-up): this row exists precisely BECAUSE there's no Promotion to
     # attach to — inserting one must not require (or accept) a promotion_id at all.
     e = store.append_rehydrate_event(
-        resource_id="prod-1", resource_title="Recebíveis", actor_email="ana@x", mode="create",
+        resource_id="prod-1", resource_title="Vendas", actor_email="ana@x", mode="create",
         dev_space_id="dev-1", detail={"acting_identity": "ana@x"})
     assert e.resource_id == "prod-1"
-    assert e.resource_title == "Recebíveis"
+    assert e.resource_title == "Vendas"
     assert e.actor_email == "ana@x"
     assert e.mode == "create"
     assert e.dev_space_id == "dev-1"

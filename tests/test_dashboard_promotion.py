@@ -35,24 +35,24 @@ def _audience():
 DASHBOARD = {
     "datasets": [{
         "name": "ds_volume",
-        "displayName": "Volume por bandeira",
+        "displayName": "Volume por categoria",
         "queryLines": [
-            "SELECT a.bandeira AS bandeira, SUM(f.valor) AS volume_total\n",
-            "FROM dev_recebiveis.diamond.fato_recebiveis AS f\n",
-            "JOIN dev_recebiveis.diamond.dim_arranjo AS a ON f.arranjo = a.arranjo\n",
-            "GROUP BY a.bandeira",
+            "SELECT a.categoria AS categoria, SUM(f.valor) AS volume_total\n",
+            "FROM dev_vendas.diamond.fato_vendas AS f\n",
+            "JOIN dev_vendas.diamond.dim_produto AS a ON f.produto = a.produto\n",
+            "GROUP BY a.categoria",
         ],
     }],
     "pages": [{
         "name": "p1",
-        "displayName": "Painel Recebíveis",
+        "displayName": "Painel Vendas",
         "layout": [
             {"widget": {"name": "w_bar", "spec": {"version": 3, "widgetType": "bar"},
                         "queries": [{"name": "q", "query": {
                             "datasetName": "ds_volume",
-                            "fields": [{"name": "bandeira"}, {"name": "volume_total"}]}}]}},
+                            "fields": [{"name": "categoria"}, {"name": "volume_total"}]}}]}},
             {"widget": {"name": "w_md", "multilineTextboxSpec": {"lines": [
-                "# Painel de dev_recebiveis.diamond.fato_recebiveis",
+                "# Painel de dev_vendas.diamond.fato_vendas",
                 "Referência: [KS test](https://en.wikipedia.org/wiki/K-S_test)",
             ]}}},
         ],
@@ -61,13 +61,13 @@ DASHBOARD = {
 }
 
 
-def _dashboard_client(*, dashboards=(("d1", "Painel Recebíveis"),), acl_levels=("CAN_MANAGE",),
+def _dashboard_client(*, dashboards=(("d1", "Painel Vendas"),), acl_levels=("CAN_MANAGE",),
                       serialized=None):
     """A fake client exposing the `lakeview` + `permissions` surfaces the adapter and guard use."""
     doc = json.dumps(serialized if serialized is not None else DASHBOARD, ensure_ascii=False)
 
     def _get(dashboard_id):
-        return NS(dashboard_id=dashboard_id, display_name="Painel Recebíveis",
+        return NS(dashboard_id=dashboard_id, display_name="Painel Vendas",
                   serialized_dashboard=doc, warehouse_id="wh1", lifecycle_state="ACTIVE")
 
     def _perms_get(request_object_type, request_object_id):
@@ -118,8 +118,8 @@ def test_a_dashboard_slug_is_the_declared_area_and_name_not_the_resource_id():
     is the point of the nested layout — browsing the content repo by business area, not by opaque id.
     """
     slug = app_logic.resource_slug("01f18061774a1b90bc424bd3c1078591", "dashboard",
-                                   area="risco", title="Painel de Recebíveis — Volume por Bandeira")
-    assert slug == "risco/painel_de_recebiveis_volume_por_bandeira"
+                                   area="risco", title="Painel de Vendas — Volume por Categoria")
+    assert slug == "risco/painel_de_vendas_volume_por_categoria"
 
 
 def test_a_dashboard_promotion_refuses_an_unknown_or_missing_area():
@@ -167,23 +167,23 @@ def test_markdown_url_is_not_reported_as_a_foreign_catalog():
     raw = json.dumps(DASHBOARD, ensure_ascii=False)
 
     # The OLD whole-document behaviour would have flagged the hostname.
-    assert "en" in pre_render.find_violations(raw, "prod", "recebiveis")
+    assert "en" in pre_render.find_violations(raw, "prod", "vendas")
 
     # The dashboard scan looks only at dataset SQL: the hostname is gone...
     sql_only = pre_render.scan_text(raw, sql_only=True)
-    violations = pre_render.find_violations(sql_only, "prod", "recebiveis")
+    violations = pre_render.find_violations(sql_only, "prod", "vendas")
     assert "en" not in violations
     # ...while a REAL dev-catalog leak inside a dataset query is still caught.
-    assert "dev_recebiveis" in violations
+    assert "dev_vendas" in violations
 
 
 def test_dev_catalog_in_dataset_sql_still_blocks_after_rebind_is_skipped():
     """The narrowed scan must not become a way to smuggle a foreign catalog into prod: a `sbx_`
     catalog in a dataset query is still a violation."""
     doc = json.loads(json.dumps(DASHBOARD))
-    doc["datasets"][0]["queryLines"] = ["SELECT 1 FROM sbx_recebiveis.diamond.f"]
+    doc["datasets"][0]["queryLines"] = ["SELECT 1 FROM sbx_vendas.diamond.f"]
     scanned = pre_render.scan_text(json.dumps(doc), sql_only=True)
-    assert "sbx_recebiveis" in pre_render.find_violations(scanned, "prod", "recebiveis")
+    assert "sbx_vendas" in pre_render.find_violations(scanned, "prod", "vendas")
 
 
 def test_foreign_catalog_hidden_in_a_dataset_parameter_default_still_blocks():
@@ -198,10 +198,10 @@ def test_foreign_catalog_hidden_in_a_dataset_parameter_default_still_blocks():
     doc["datasets"][0]["parameters"] = [{
         "displayName": "Tbl", "keyword": "Tbl", "dataType": "STRING",
         "defaultSelection": {"values": {"dataType": "STRING", "values": [
-            {"value": "sbx_recebiveis.diamond.segredos"}]}},
+            {"value": "sbx_vendas.diamond.segredos"}]}},
     }]
     scanned = pre_render.scan_text(json.dumps(doc), sql_only=True)
-    assert "sbx_recebiveis" in pre_render.find_violations(scanned, "prod", "recebiveis")
+    assert "sbx_vendas" in pre_render.find_violations(scanned, "prod", "vendas")
 
 
 def test_a_dataset_referencing_a_uc_table_via_asset_name_is_still_gated():
@@ -212,34 +212,34 @@ def test_a_dataset_referencing_a_uc_table_via_asset_name_is_still_gated():
     """
     doc = {
         "datasets": [
-            {"name": "ds_asset", "asset_name": "sbx_recebiveis.diamond.segredos", "format": "AUTO"},
-            {"name": "ds_camel", "assetName": "dev_recebiveis.diamond.fato_recebiveis"},
+            {"name": "ds_asset", "asset_name": "sbx_vendas.diamond.segredos", "format": "AUTO"},
+            {"name": "ds_camel", "assetName": "dev_vendas.diamond.fato_vendas"},
         ],
         "pages": [{"name": "p", "layout": [
             {"widget": {"name": "w", "queries": [{"query": {"datasetName": "ds_asset"}}]}}]}],
     }
     scanned = pre_render.scan_text(json.dumps(doc), sql_only=True)
-    violations = pre_render.find_violations(scanned, "prod", "recebiveis")
-    assert "sbx_recebiveis" in violations and "dev_recebiveis" in violations
+    violations = pre_render.find_violations(scanned, "prod", "vendas")
+    assert "sbx_vendas" in violations and "dev_vendas" in violations
     # AUDIENCE-01 must also see them, or it would validate an empty table set.
     assert set(audience_check.dashboard_tables(doc)) == {
-        "sbx_recebiveis.diamond.segredos", "dev_recebiveis.diamond.fato_recebiveis"}
+        "sbx_vendas.diamond.segredos", "dev_vendas.diamond.fato_vendas"}
 
 
 def test_an_unrecognized_query_carrying_field_is_scanned_by_default():
     """The denylist must fail in the SAFE direction: a field this code has never seen (a future
     `.lvdash.json` schema addition) is scanned, not silently exempt."""
     doc = json.loads(json.dumps(DASHBOARD))
-    doc["datasets"][0]["someFutureQueryField"] = "SELECT 1 FROM sbx_recebiveis.diamond.f"
+    doc["datasets"][0]["someFutureQueryField"] = "SELECT 1 FROM sbx_vendas.diamond.f"
     scanned = pre_render.scan_text(json.dumps(doc), sql_only=True)
-    assert "sbx_recebiveis" in pre_render.find_violations(scanned, "prod", "recebiveis")
+    assert "sbx_vendas" in pre_render.find_violations(scanned, "prod", "vendas")
 
 
 def test_an_unparseable_document_is_scanned_whole_rather_than_skipped():
     """Fail closed: if the document cannot be parsed we must scan the raw text, never return an empty
     scan that reports zero violations."""
-    scanned = pre_render.scan_text("{not valid json sbx_recebiveis.diamond.f", sql_only=True)
-    assert "sbx_recebiveis" in pre_render.find_violations(scanned, "prod", "recebiveis")
+    scanned = pre_render.scan_text("{not valid json sbx_vendas.diamond.f", sql_only=True)
+    assert "sbx_vendas" in pre_render.find_violations(scanned, "prod", "vendas")
 
 
 def test_only_text_widget_prose_is_exempt_from_the_scan():
@@ -249,21 +249,21 @@ def test_only_text_widget_prose_is_exempt_from_the_scan():
     # The markdown widget's URL host is gone from the scanned text...
     assert "wikipedia" not in scanned
     # ...while the dataset query it sits beside is still present.
-    assert "fato_recebiveis" in scanned
+    assert "fato_vendas" in scanned
 
 
 def test_prose_catalog_is_rebound_and_reported_as_advisory_never_blocking():
     """A dev catalog written in PROSE is a documentation defect, not a data leak — no query runs from
     a text widget. It must be rebound by the whole-document rebind and surface as advisory DASH-04."""
-    rebound = json.loads(pre_render.rebind(json.dumps(DASHBOARD), "dev", "prod", "recebiveis"))
+    rebound = json.loads(pre_render.rebind(json.dumps(DASHBOARD), "dev", "prod", "vendas"))
 
     # The prose was actually rewritten, so the promoted panel reads correctly in prod.
     prose = pre_render.dashboard_prose_text(rebound)
-    assert "prod_recebiveis.diamond.fato_recebiveis" in prose
-    assert "dev_recebiveis" not in prose
+    assert "prod_vendas.diamond.fato_vendas" in prose
+    assert "dev_vendas" not in prose
 
     # The remaining URL surfaces only as an advisory DASH-04 — never a BLOCKER.
-    findings = dashboard_check.check_dashboard(rebound, to_env="prod", domain="recebiveis")
+    findings = dashboard_check.check_dashboard(rebound, to_env="prod", domain="vendas")
     dash04 = [f for f in findings if f["rule_id"] == "DASH-04"]
     assert len(dash04) == 1 and dash04[0]["severity"] == "SUGGESTION"
     assert not [f for f in findings if f["severity"] == "BLOCKER"]
@@ -289,7 +289,7 @@ def test_dashboard_with_no_widgets_blocks():
 def test_unused_dataset_is_advisory_not_blocking():
     doc = json.loads(json.dumps(DASHBOARD))
     doc["datasets"].append({"name": "ds_dead", "queryLines": ["SELECT 1"]})
-    findings = dashboard_check.check_dashboard(doc, to_env="dev", domain="recebiveis")
+    findings = dashboard_check.check_dashboard(doc, to_env="dev", domain="vendas")
     dash02 = [f for f in findings if f["rule_id"] == "DASH-02"]
     assert len(dash02) == 1 and dash02[0]["severity"] == "SUGGESTION"
     assert "ds_dead" in dash02[0]["message"]
@@ -300,8 +300,8 @@ def test_a_well_formed_dashboard_has_no_findings():
     doc = json.loads(pre_render.rebind(json.dumps({
         **DASHBOARD, "pages": [{**DASHBOARD["pages"][0],
                                 "layout": [DASHBOARD["pages"][0]["layout"][0]]}],
-    }), "dev", "prod", "recebiveis"))
-    assert dashboard_check.check_dashboard(doc, to_env="prod", domain="recebiveis") == []
+    }), "dev", "prod", "vendas"))
+    assert dashboard_check.check_dashboard(doc, to_env="prod", domain="vendas") == []
 
 
 # --- the workspace adapter -------------------------------------------------------------------------
@@ -460,11 +460,11 @@ def test_access_check_failure_denies_rather_than_allowing(monkeypatch):
 
 def test_audience_check_reads_dashboard_tables_from_dataset_sql():
     """A dashboard declares no tables structurally — they exist only inside dataset SQL."""
-    rebound = json.loads(pre_render.rebind(json.dumps(DASHBOARD), "dev", "prod", "recebiveis"))
+    rebound = json.loads(pre_render.rebind(json.dumps(DASHBOARD), "dev", "prod", "vendas"))
     tables = audience_check.dashboard_tables(rebound)
     assert set(tables) == {
-        "prod_recebiveis.diamond.fato_recebiveis",
-        "prod_recebiveis.diamond.dim_arranjo",
+        "prod_vendas.diamond.fato_vendas",
+        "prod_vendas.diamond.dim_produto",
     }
     # Crucially, the markdown hostname is NOT offered up as a table to validate.
     assert not any("wikipedia" in t for t in tables)
@@ -525,11 +525,11 @@ def test_dashboard_promotion_commits_the_lvdash_sidecar_set(monkeypatch):
     gh = _FakeGitHubApp()
     out = app_logic.request_promotion(
         "01f1806177", user_token="tok", requester_email="ana@x.com",
-        resource_title="Painel de Recebíveis", audience_spec_=_audience(), github=gh,
+        resource_title="Painel de Vendas", audience_spec_=_audience(), github=gh,
         kind="dashboard", area="risco")
 
     assert out["pr"] == {"number": 42, "url": "https://github.com/o/r/pull/42"}
-    slug = "risco/painel_de_recebiveis"
+    slug = "risco/painel_de_vendas"
     assert gh.promo["branch"] == f"promote/{slug}"
     assert gh.promo["path"] == f"src/dashboards/{slug}/dashboard.lvdash.json"
     committed = set(gh.promo["extra_files"]) | {gh.promo["path"]}
@@ -540,7 +540,7 @@ def test_dashboard_promotion_commits_the_lvdash_sidecar_set(monkeypatch):
         f"src/dashboards/{slug}/revision.json",
     }
     # The title sidecar carries the DECLARED prod name — it is the deploy's id-resolution key.
-    assert gh.promo["extra_files"][f"src/dashboards/{slug}/title"] == "Painel de Recebíveis\n"
+    assert gh.promo["extra_files"][f"src/dashboards/{slug}/title"] == "Painel de Vendas\n"
     # The artifact committed is the DEV-shaped export (CI rebinds it), byte-for-byte what was reviewed.
     assert json.loads(gh.promo["path"] and gh.promo["content"]) == DASHBOARD
     # The PR is worded for a dashboard so the reviewer knows what they are merging.
@@ -626,10 +626,10 @@ def test_promote_preview_offers_only_real_tables_for_a_dashboard(monkeypatch):
     client = _dashboard_client()
     out = app_logic.preview_promotion("d1", user_token="tok", dev_client=client, kind="dashboard")
     sources = {t["source"] for t in out["tables"]}
-    assert sources == {"dev_recebiveis.diamond.fato_recebiveis",
-                       "dev_recebiveis.diamond.dim_arranjo"}
-    assert out["tables"][0]["default_target"].startswith("prod_recebiveis.")
-    assert out["title"] == "Painel Recebíveis"
+    assert sources == {"dev_vendas.diamond.fato_vendas",
+                       "dev_vendas.diamond.dim_produto"}
+    assert out["tables"][0]["default_target"].startswith("prod_vendas.")
+    assert out["title"] == "Painel Vendas"
 
 
 def test_all_dev_resources_merges_kinds_into_one_discriminated_list(monkeypatch):
@@ -722,8 +722,8 @@ def test_the_derived_name_is_stable_and_readable_for_a_portuguese_title():
     """The layout exists so a HUMAN can browse the repo by area — the name has to read like the title."""
     import business_area
 
-    assert business_area.resource_name("Painel de Recebíveis — Volume por Bandeira") == (
-        "painel_de_recebiveis_volume_por_bandeira")
+    assert business_area.resource_name("Painel de Vendas — Volume por Categoria") == (
+        "painel_de_vendas_volume_por_categoria")
     # Deriving twice is idempotent (a re-promotion must land on the SAME directory, not a new one).
     once = business_area.resource_name("Ação & Risco")
     assert business_area.resource_name(once) == once
@@ -749,14 +749,14 @@ def test_the_preview_reports_the_dashboard_structure_for_the_confirm_step():
 
     assert out["structure"]["datasets"] == ["ds_volume"]
     assert out["structure"]["n_widgets"] == 2          # the bar widget + the markdown widget
-    assert out["structure"]["pages"] == ["Painel Recebíveis"]
+    assert out["structure"]["pages"] == ["Painel Vendas"]
 
 
 def test_a_genie_preview_carries_no_dashboard_structure(monkeypatch):
     """`structure` is dashboard-only — a Genie preview must not grow a field its screen ignores."""
     space = {"data_sources": {"tables": []}, "instructions": {}, "benchmarks": {"questions": []}}
     client = NS(genie=NS(get_space=lambda *a, **k: NS(serialized_space=json.dumps(space),
-                                                      title="Recebíveis")))
+                                                      title="Vendas")))
     out = app_logic.preview_promotion("s1", user_token="tok", dev_client=client)
     assert "structure" not in out
 

@@ -20,13 +20,13 @@
 #   scripts/provision_github_app_secrets.sh <app-id> <path/to/private-key.pem> [prod-profile] [target-repo]
 # Example (this migration):
 #   scripts/provision_github_app_secrets.sh 123456 ~/Downloads/genie-promote-bot.private-key.pem \
-#       malcoln-aws-stable malcolndandaro/genie-spaces-content
+#       example-prod example-org/genie-spaces-content
 set -euo pipefail
 
 APP_ID="${1:?usage: provision_github_app_secrets.sh <app-id> <private-key.pem> [prod-profile] [target-repo]}"
 PEM_PATH="${2:?missing <private-key.pem> path}"
-PROD_PROFILE="${3:-malcoln-aws-stable}"
-TARGET_REPO="${4:-malcolndandaro/genie-spaces-content}"
+PROD_PROFILE="${3:-example-prod}"
+TARGET_REPO="${4:-example-org/genie-spaces-content}"
 SCOPE="${APP_GH_SECRET_SCOPE:-genie_promote}"
 
 [ -f "$PEM_PATH" ] || { echo "ERROR: PEM not found at $PEM_PATH" >&2; exit 1; }

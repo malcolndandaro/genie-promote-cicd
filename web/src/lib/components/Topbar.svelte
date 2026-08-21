@@ -17,7 +17,7 @@
   // `_repo_url()` is the SINGLE source of truth; this constant is only a defensive fallback for the
   // brief pre-whoami window (or a mocked test that omits repo_url) and should mirror that default.
   // $derived (not const) so it updates when `who` resolves from null.
-  const DEFAULT_REPO = 'https://github.com/malcolndandaro/genie-promote-cicd';
+  const DEFAULT_REPO = 'https://github.com/example-org/genie-promote-cicd';
   const repoUrl = $derived(who?.repo_url || DEFAULT_REPO);
 
   // R1: identity-derived role label — single admin bit; "Plataforma" is the domain label.

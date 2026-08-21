@@ -65,7 +65,7 @@
   <p id="audience-help" class="muted text-sm">
     Escolha quem poderá usar o {kindLabel} em produção. Todos recebem
     <strong>{audienceLevel}</strong>.
-    A promoção não concede SELECT: ausências viram orientação para a fila Terraform da CERC.
+    A promoção não concede SELECT: ausências viram orientação para a fila Terraform da organização.
   </p>
   {#each rows as row, index (row.id)}
     <div class="audience__row">

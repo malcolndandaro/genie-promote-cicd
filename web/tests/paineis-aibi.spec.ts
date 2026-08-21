@@ -7,8 +7,8 @@ import { test, expect } from '@playwright/test';
 // datasets/widgets/pages filed under a business area, and none of that fits Genie's vocabulary.
 // Backend mocked via route fulfillment (no live workspace), like every other spec here.
 
-const DASH = { id: 'd_dash1', title: 'Painel de Recebíveis', kind: 'dashboard', env: 'dev' };
-const SPACE = { id: 'sp1', title: 'Recebíveis', kind: 'genie_space', env: 'dev' };
+const DASH = { id: 'd_dash1', title: 'Painel de Vendas', kind: 'dashboard', env: 'dev' };
+const SPACE = { id: 'sp1', title: 'Vendas', kind: 'genie_space', env: 'dev' };
 
 const AREAS = [
   { key: 'risco', label: 'Risco' },
@@ -66,7 +66,7 @@ const STATUS_OPEN = {
 
 async function baseRoutes(page, { resources = [SPACE, DASH] } = {}) {
   await page.route('**/api/whoami', (r) =>
-    r.fulfill({ json: { email: 'ana@databricks.com', is_admin: false, prod_host: 'https://prod.example.com' } }),
+    r.fulfill({ json: { email: 'ana@example.com', is_admin: false, prod_host: 'https://prod.example.com' } }),
   );
   await page.route('**/api/resources', (r) => r.fulfill({ json: { resources } }));
   await page.route('**/api/promotions**', (r) => r.fulfill({ json: { promotions: [] } }));
@@ -74,17 +74,17 @@ async function baseRoutes(page, { resources = [SPACE, DASH] } = {}) {
   await page.route('**/api/promote/preview**', (r) =>
     r.fulfill({
       json: {
-        title: 'Painel de Recebíveis',
+        title: 'Painel de Vendas',
         tables: [
           {
-            source: 'dev_recebiveis.diamond.fato_recebiveis',
-            default_target: 'prod_recebiveis.diamond.fato_recebiveis',
+            source: 'dev_vendas.diamond.fato_vendas',
+            default_target: 'prod_vendas.diamond.fato_vendas',
           },
         ],
         structure: {
-          datasets: ['ds_volume_bandeira', 'ds_top_cedentes'],
+          datasets: ['ds_volume_categoria', 'ds_top_clientes'],
           n_widgets: 4,
-          pages: ['Recebíveis — visão geral'],
+          pages: ['Vendas — visão geral'],
         },
       },
     }),
@@ -98,7 +98,7 @@ async function baseRoutes(page, { resources = [SPACE, DASH] } = {}) {
 
 /** Select the painel, then fill BOTH required declarations (audience + area) and confirm. */
 async function confirmPainel(page, { area = 'risco' } = {}) {
-  await page.getByRole('button', { name: /Preparar promoção: Painel de Recebíveis/ }).click();
+  await page.getByRole('button', { name: /Preparar promoção: Painel de Vendas/ }).click();
   await page.getByRole('combobox', { name: 'Usuário ou grupo' }).click();
   const option = page.getByRole('option', { name: /users/ });
   await expect(option).toBeVisible();
@@ -112,9 +112,9 @@ test('the painéis page lists ONLY dashboards, never a Genie Space', async ({ pa
   await page.goto('/#/paineis');
 
   await expect(page.getByRole('heading', { name: 'Promover um painel AI/BI' })).toBeVisible();
-  await expect(page.getByText('Painel de Recebíveis')).toBeVisible();
+  await expect(page.getByText('Painel de Vendas')).toBeVisible();
   // The Genie Space in the same /api/resources payload must NOT appear here.
-  await expect(page.getByText('Recebíveis', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Vendas', { exact: true })).toHaveCount(0);
   await expect(page.getByText('1 painel disponível em Dev')).toBeVisible();
 });
 
@@ -122,8 +122,8 @@ test('"Meus espaços" lists ONLY Genie Spaces, never a painel', async ({ page })
   await baseRoutes(page);
   await page.goto('/#/espacos');
 
-  await expect(page.getByText('Recebíveis', { exact: true })).toBeVisible();
-  await expect(page.getByText('Painel de Recebíveis')).toHaveCount(0);
+  await expect(page.getByText('Vendas', { exact: true })).toBeVisible();
+  await expect(page.getByText('Painel de Vendas')).toHaveCount(0);
   await expect(page.getByText('1 Spaces disponíveis em Dev')).toBeVisible();
 });
 
@@ -140,18 +140,18 @@ test('the nav offers Painéis AI/BI as its own destination', async ({ page }) =>
 test('the confirm step summarises the painel structure it read from the definition', async ({ page }) => {
   await baseRoutes(page, { resources: [DASH] });
   await page.goto('/#/paineis');
-  await page.getByRole('button', { name: /Preparar promoção: Painel de Recebíveis/ }).click();
+  await page.getByRole('button', { name: /Preparar promoção: Painel de Vendas/ }).click();
 
   // Dashboard-native: what IS this painel, before promoting it.
   await expect(page.getByText('datasets', { exact: true })).toBeVisible();
   await expect(page.getByText('widgets', { exact: true })).toBeVisible();
-  await expect(page.getByText('ds_volume_bandeira · ds_top_cedentes')).toBeVisible();
+  await expect(page.getByText('ds_volume_categoria · ds_top_clientes')).toBeVisible();
 });
 
 test('the audience derives CAN_READ, the dashboard level', async ({ page }) => {
   await baseRoutes(page, { resources: [DASH] });
   await page.goto('/#/paineis');
-  await page.getByRole('button', { name: /Preparar promoção: Painel de Recebíveis/ }).click();
+  await page.getByRole('button', { name: /Preparar promoção: Painel de Vendas/ }).click();
 
   await expect(page.getByText('Público do Painel AI/BI')).toBeVisible();
   await expect(page.getByText('CAN_READ').first()).toBeVisible();
@@ -161,7 +161,7 @@ test('the audience derives CAN_READ, the dashboard level', async ({ page }) => {
 test('the area picker is a controlled list and previews the exact repository path', async ({ page }) => {
   await baseRoutes(page, { resources: [DASH] });
   await page.goto('/#/paineis');
-  await page.getByRole('button', { name: /Preparar promoção: Painel de Recebíveis/ }).click();
+  await page.getByRole('button', { name: /Preparar promoção: Painel de Vendas/ }).click();
 
   const picker = page.getByRole('combobox', { name: 'Área de negócio' });
   await expect(picker).toBeVisible();
@@ -170,13 +170,13 @@ test('the area picker is a controlled list and previews the exact repository pat
 
   await picker.selectOption('risco');
   // The path is derived from the area + the production title, shown BEFORE committing.
-  await expect(page.getByText('src/dashboards/risco/painel_de_recebiveis/')).toBeVisible();
+  await expect(page.getByText('src/dashboards/risco/painel_de_vendas/')).toBeVisible();
 });
 
 test('confirming is blocked until BOTH the audience and the area are declared', async ({ page }) => {
   await baseRoutes(page, { resources: [DASH] });
   await page.goto('/#/paineis');
-  await page.getByRole('button', { name: /Preparar promoção: Painel de Recebíveis/ }).click();
+  await page.getByRole('button', { name: /Preparar promoção: Painel de Vendas/ }).click();
 
   const confirm = page.getByRole('button', { name: /Confirmar promoção/ });
   await expect(confirm).toBeDisabled();

@@ -21,8 +21,8 @@ def store():
 
 
 def test_assign_persists_and_is_idempotent_upsert(store):
-    a = store.assign(email="pedro@acme.com", role="admin", github_username="PSPedro176")
-    assert a.email == "pedro@acme.com" and a.role == "admin" and a.github_username == "PSPedro176"
+    a = store.assign(email="pedro@acme.com", role="admin", github_username="octocat")
+    assert a.email == "pedro@acme.com" and a.role == "admin" and a.github_username == "octocat"
     # Re-assigning the SAME (email, role) updates in place — no duplicate row.
     b = store.assign(email="pedro@acme.com", role="admin", github_username="pedro-gh")
     assert b.id == a.id
@@ -53,8 +53,8 @@ def test_assign_rejects_empty_email(store):
 
 def test_same_email_admin_assignment(store):
     # R1: only admin role — a single email can only hold admin (no second distinct role).
-    store.assign(email="malcoln@acme.com", role="admin")
-    roles = {r.role for r in store.list_all() if r.email == "malcoln@acme.com"}
+    store.assign(email="sample@acme.com", role="admin")
+    roles = {r.role for r in store.list_all() if r.email == "sample@acme.com"}
     assert roles == {"admin"}
 
 
@@ -120,9 +120,9 @@ def test_healthcheck_and_close_do_not_raise(store):
 
 def test_revoke_admin_ok_when_a_replacement_admin_remains(store):
     store.assign(email="pedro@acme.com", role="admin")
-    store.assign(email="malcoln@acme.com", role="admin")
-    store.revoke(email="pedro@acme.com", role="admin")  # malcoln (admin) still gates -> allowed
-    assert [(r.email, r.role) for r in store.list_all()] == [("malcoln@acme.com", "admin")]
+    store.assign(email="sample@acme.com", role="admin")
+    store.revoke(email="pedro@acme.com", role="admin")  # sample (admin) still gates -> allowed
+    assert [(r.email, r.role) for r in store.list_all()] == [("sample@acme.com", "admin")]
 
 
 def test_revoke_down_to_empty_store_is_allowed_env_fallback_applies(store):

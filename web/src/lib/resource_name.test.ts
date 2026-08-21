@@ -6,13 +6,13 @@ import { isUsableName, resourceName } from './resource_name';
 // cases are the same ones pinned on the Python side.
 describe('resourceName — the client mirror of the engine derivation', () => {
   it('folds accents and collapses separators', () => {
-    expect(resourceName('Painel de Recebíveis — Volume por Bandeira')).toBe(
-      'painel_de_recebiveis_volume_por_bandeira',
+    expect(resourceName('Painel de Vendas — Volume por Categoria')).toBe(
+      'painel_de_vendas_volume_por_categoria',
     );
   });
 
   it('strips punctuation without leaving double or edge underscores', () => {
-    expect(resourceName('Volume/Bandeira (2026)')).toBe('volume_bandeira_2026');
+    expect(resourceName('Volume/Categoria (2026)')).toBe('volume_categoria_2026');
     expect(resourceName('Ação & Risco')).toBe('acao_risco');
   });
 

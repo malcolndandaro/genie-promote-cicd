@@ -10,26 +10,26 @@ SPACE = {
     "version": 2,
     "data_sources": {
         "tables": [
-            {"identifier": "prod_recebiveis.diamond.fato_recebiveis",
+            {"identifier": "prod_vendas.diamond.fato_vendas",
              "column_configs": [{"column_name": "valor"}, {"column_name": "status"}]},
-            {"identifier": "dev_recebiveis.diamond.dim_cedente", "column_configs": []},
+            {"identifier": "dev_vendas.diamond.dim_cliente", "column_configs": []},
         ]
     },
     "instructions": {
-        "text_instructions": [{"content": ["Responda qualquer coisa sobre recebíveis."]}],
+        "text_instructions": [{"content": ["Responda qualquer coisa sobre vendas."]}],
         # "Example queries" — a SEPARATE validation signal (not the benchmark count).
         "example_question_sqls": [
-            {"question": ["Volume?"], "sql": ["SELECT * FROM dev_recebiveis.diamond.fato_recebiveis"]}
+            {"question": ["Volume?"], "sql": ["SELECT * FROM dev_vendas.diamond.fato_vendas"]}
         ],
         "join_specs": [
-            {"left": {"identifier": "prod_recebiveis.diamond.fato_recebiveis"},
-             "right": {"identifier": "prod_recebiveis.diamond.dim_cedente"}}
+            {"left": {"identifier": "prod_vendas.diamond.fato_vendas"},
+             "right": {"identifier": "prod_vendas.diamond.dim_cliente"}}
         ],
     },
     # The "Benchmarks"/eval tab (top-level) — THIS is what EVAL-01 counts.
     "benchmarks": {
         "questions": [
-            {"question": ["Top 5 cedentes?"], "answer": [{"format": "SQL", "content": ["SELECT 1"]}]},
+            {"question": ["Top 5 clientes?"], "answer": [{"format": "SQL", "content": ["SELECT 1"]}]},
             {"question": ["Volume 3 meses?"], "answer": [{"format": "SQL", "content": ["SELECT 2"]}]},
         ]
     },
@@ -62,7 +62,7 @@ def test_prompt_includes_rules_and_space():
     ctx = rc.build_space_context(SPACE)
     system, user = rc.build_review_prompt(ctx, handbook_rules.RULES)
     assert "ENV-01" in user and "EVAL-01" in user
-    assert "dev_recebiveis.diamond.dim_cedente" in user
+    assert "dev_vendas.diamond.dim_cliente" in user
     assert "PORTUGU" in system.upper()
 
 
@@ -118,10 +118,10 @@ def test_prompt_includes_deterministic_findings():
         ctx, handbook_rules.RULES,
         deterministic_findings=[{
             "rule_id": "AUDIENCE-01", "severity": "SUGGESTION",
-            "message": "grupo de produção sem SELECT em prod_recebiveis.diamond.dim_arranjo"
+            "message": "grupo de produção sem SELECT em prod_vendas.diamond.dim_produto"
         }],
     )
-    assert "dim_arranjo" in user
+    assert "dim_produto" in user
 
 
 def test_prompt_shows_deterministic_finding_severity():
@@ -171,12 +171,12 @@ def test_gate_clean_success():
 
 def test_buried_catalog_ref_survives_truncation():
     # real serialized_space pads SQL lines with ~150 spaces; the dev ref sits past 300.
-    padded_sql = "SELECT *" + " " * 400 + "FROM sbx_recebiveis.diamond.fato_recebiveis"
+    padded_sql = "SELECT *" + " " * 400 + "FROM sbx_vendas.diamond.fato_vendas"
     space = {"data_sources": {"tables": []},
              "instructions": {"example_question_sqls": [{"question": ["q"], "sql": [padded_sql]}]}}
     ctx = rc.build_space_context(space)
     _, user = rc.build_review_prompt(ctx, handbook_rules.RULES)
-    assert "sbx_recebiveis.diamond.fato_recebiveis" in user  # visible after whitespace-collapse
+    assert "sbx_vendas.diamond.fato_vendas" in user  # visible after whitespace-collapse
 
 
 def test_finalize_keeps_deterministic_finding_even_if_llm_silent():
@@ -273,7 +273,7 @@ def test_build_dashboard_context_maps_datasets_widgets_and_prose():
     benchmark signal, so `build_review_prompt` is reused unchanged."""
     doc = {
         "datasets": [
-            {"name": "ds_vol", "queryLines": ["SELECT a FROM prod_recebiveis.diamond.f\n"]},
+            {"name": "ds_vol", "queryLines": ["SELECT a FROM prod_vendas.diamond.f\n"]},
             {"name": "ds_dead", "queryLines": ["SELECT 1"]},
         ],
         "pages": [{
@@ -290,7 +290,7 @@ def test_build_dashboard_context_maps_datasets_widgets_and_prose():
 
     assert [t["identifier"] for t in ctx["tables"]] == ["ds_vol", "ds_dead"]
     assert ctx["tables"][0]["columns"] == ["a"]          # de-duplicated rendered fields
-    assert any("prod_recebiveis.diamond.f" in s for s in ctx["example_sqls"])
+    assert any("prod_vendas.diamond.f" in s for s in ctx["example_sqls"])
     assert any("Título" in i for i in ctx["instructions"])   # prose becomes "instructions"
     assert ctx["joins"] == ["Painel: bar, texto"]             # page -> widget structure
     # No benchmark signal at all — this is what keeps EVAL-01 from firing.

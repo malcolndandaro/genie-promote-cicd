@@ -110,11 +110,11 @@ def _promote(monkeypatch, *, space_id, number, requester_headers, title=None):
 def test_admin_audit_aggregates_across_promotions_newest_first_with_actor(monkeypatch, store):
     _setup_admin(monkeypatch)
     ana_headers = {"x-forwarded-access-token": "tok-ana", "x-forwarded-email": "ana@x"}
-    pid1 = _promote(monkeypatch, space_id="s1", number=1, requester_headers=ana_headers, title="Recebíveis")
-    pid2 = _promote(monkeypatch, space_id="s2", number=2, requester_headers=ana_headers, title="Merchant")
+    pid1 = _promote(monkeypatch, space_id="s1", number=1, requester_headers=ana_headers, title="Vendas")
+    pid2 = _promote(monkeypatch, space_id="s2", number=2, requester_headers=ana_headers, title="Produtos")
     # A GitHub-attributed event on promotion 1, occurring AFTER both `requested` events (append-only,
     # so its occurred_at is later than anything recorded above).
-    store.append_audit_event(pid1, "pr_review_approved", actor_github_login="PSPedro176",
+    store.append_audit_event(pid1, "pr_review_approved", actor_github_login="octocat",
                              detail={"pr_number": 1})
 
     body = client.get("/api/admin/audit", headers=ADMIN_HEADERS).json()
@@ -122,7 +122,7 @@ def test_admin_audit_aggregates_across_promotions_newest_first_with_actor(monkey
     assert len(rows) == 3  # 2x requested + 1x pr_review_approved
     # newest first: the just-appended review-approval event leads.
     assert rows[0]["event_type"] == "pr_review_approved"
-    assert rows[0]["actor_github_login"] == "PSPedro176"
+    assert rows[0]["actor_github_login"] == "octocat"
     assert rows[0]["promotion_id"] == pid1 and rows[0]["resource_id"] == "s1"
     # the two `requested` events for the two promotions both appear, each tagged with its own promotion
     remaining_promo_ids = {r["promotion_id"] for r in rows[1:]}
@@ -171,8 +171,8 @@ def test_admin_audit_offset_pages_past_the_limit(monkeypatch, store):
 def test_admin_audit_filters_by_resource_id(monkeypatch, store):
     _setup_admin(monkeypatch)
     ana_headers = {"x-forwarded-access-token": "tok-ana", "x-forwarded-email": "ana@x"}
-    _promote(monkeypatch, space_id="s1", number=1, requester_headers=ana_headers, title="Recebíveis")
-    _promote(monkeypatch, space_id="s2", number=2, requester_headers=ana_headers, title="Merchant")
+    _promote(monkeypatch, space_id="s1", number=1, requester_headers=ana_headers, title="Vendas")
+    _promote(monkeypatch, space_id="s2", number=2, requester_headers=ana_headers, title="Produtos")
     body = client.get("/api/admin/audit?resource_id=s1", headers=ADMIN_HEADERS).json()
     assert len(body["audit"]) == 1
     assert body["audit"][0]["resource_id"] == "s1"
@@ -183,10 +183,10 @@ def test_admin_audit_filters_by_actor_matching_either_identity_field(monkeypatch
     ana_headers = {"x-forwarded-access-token": "tok-ana", "x-forwarded-email": "ana@x"}
     pid1 = _promote(monkeypatch, space_id="s1", number=1, requester_headers=ana_headers)
     _promote(monkeypatch, space_id="s2", number=2, requester_headers=ana_headers)
-    store.append_audit_event(pid1, "pr_review_approved", actor_github_login="PSPedro176", detail={})
+    store.append_audit_event(pid1, "pr_review_approved", actor_github_login="octocat", detail={})
 
-    by_github = client.get("/api/admin/audit?actor=PSPedro176", headers=ADMIN_HEADERS).json()["audit"]
-    assert len(by_github) == 1 and by_github[0]["actor_github_login"] == "PSPedro176"
+    by_github = client.get("/api/admin/audit?actor=octocat", headers=ADMIN_HEADERS).json()["audit"]
+    assert len(by_github) == 1 and by_github[0]["actor_github_login"] == "octocat"
 
     by_app_email = client.get("/api/admin/audit?actor=ana@x", headers=ADMIN_HEADERS).json()["audit"]
     assert len(by_app_email) == 2  # both `requested` events attributed to ana's OBO email
@@ -225,9 +225,9 @@ def test_admin_audit_rejects_an_invalid_date(monkeypatch, store):
 
 def test_admin_rehydrate_events_lists_newest_first(monkeypatch, store):
     _setup_admin(monkeypatch)
-    store.append_rehydrate_event(resource_id="s1", resource_title="Recebíveis", actor_email="ana@x",
+    store.append_rehydrate_event(resource_id="s1", resource_title="Vendas", actor_email="ana@x",
                                  mode="create", dev_space_id="dev-1", detail={"a": 1})
-    store.append_rehydrate_event(resource_id="s2", resource_title="Merchant", actor_email="bob@x",
+    store.append_rehydrate_event(resource_id="s2", resource_title="Produtos", actor_email="bob@x",
                                  mode="overwrite", dev_space_id="dev-2", detail={"a": 2})
 
     body = client.get("/api/admin/rehydrate-events", headers=ADMIN_HEADERS).json()

@@ -9,7 +9,7 @@ import type { AudienceSpec, PromotableResource } from './types';
 // DOM/component needed — select() is a plain method on a small reactive state class).
 
 const SPEC: AudienceSpec = { principals: [{ principal: 'users', is_group: true }] };
-const SPACE_A: PromotableResource = { id: 'sp1', title: 'Recebíveis', kind: 'genie_space' };
+const SPACE_A: PromotableResource = { id: 'sp1', title: 'Vendas', kind: 'genie_space' };
 const SPACE_B: PromotableResource = { id: 'sp2', title: 'Outro espaço', kind: 'genie_space' };
 
 describe('Promotion.select', () => {

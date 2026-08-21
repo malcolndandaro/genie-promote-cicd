@@ -3,7 +3,7 @@ import { matchesQuery, filterOptions, toggleOption, isSelected, dedupeById, type
 
 const ANA: PickerOption = { id: 'u1', label: 'Ana Silva', sublabel: 'ana@x.com' };
 const BOB: PickerOption = { id: 'u2', label: 'Bob Souza', sublabel: 'bob@x.com' };
-const GROUP: PickerOption = { id: 'g1', label: 'grp_genie_receivables' };
+const GROUP: PickerOption = { id: 'g1', label: 'grp_genie_sales' };
 
 describe('matchesQuery', () => {
   it('matches everything on a blank query', () => {

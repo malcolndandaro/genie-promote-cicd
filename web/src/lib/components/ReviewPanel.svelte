@@ -139,7 +139,7 @@
       </div>
       <p class="muted text-xs">
         O pipeline governa apenas o ACL do {kindMeta(resourceKind).label}. Acesso aos dados continua
-        no Terraform da CERC.
+        no Terraform da organização.
       </p>
     </section>
   {/if}

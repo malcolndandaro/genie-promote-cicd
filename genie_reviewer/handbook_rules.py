@@ -43,7 +43,7 @@ _BASE_RULES = [
         "content": (
             "BLOCKER APENAS quando há exposição indevida real: coluna de PII de pessoa física "
             "ou sigilo bancário (CPF, identidade/dados do titular, número de cartão/PAN) exposta "
-            "SEM máscara a um grupo não autorizado. CNPJ de cedente é identificador de EMPRESA "
+            "SEM máscara a um grupo não autorizado. CNPJ de cliente é identificador de EMPRESA "
             "(dado de negócio) e NÃO é bloqueador por si só. Risco BCB-538."
         ),
     },

@@ -11,7 +11,7 @@ export async function selectPilotAudience(page: Page): Promise<void> {
             type: 'user',
             id: 'pilot-user',
             display: 'Usuária Piloto',
-            email: 'pilot.user@databricks.com',
+            email: 'pilot.user@example.com',
           },
         ],
       },

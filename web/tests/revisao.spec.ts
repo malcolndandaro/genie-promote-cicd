@@ -24,14 +24,14 @@ const review = {
   ],
 };
 
-const PR = { number: 42, url: 'https://github.com/malcolndandaro/genie-promote-cicd/pull/42' };
+const PR = { number: 42, url: 'https://github.com/example-org/genie-promote-cicd/pull/42' };
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/whoami', (route) =>
-    route.fulfill({ json: { email: 'malcoln@databricks.com', steward: 'pedro@databricks.com' } }),
+    route.fulfill({ json: { email: 'sample@example.com', steward: 'pedro@example.com' } }),
   );
   await page.route('**/api/resources', (route) =>
-    route.fulfill({ json: { resources: [{ id: 'sp1', title: 'Recebíveis', kind: 'genie_space', env: 'dev' }] } }),
+    route.fulfill({ json: { resources: [{ id: 'sp1', title: 'Vendas', kind: 'genie_space', env: 'dev' }] } }),
   );
 });
 
@@ -40,7 +40,7 @@ test('promoting renders the review (finding + pipeline + gate) and the PR link',
 }) => {
   await page.route('**/api/promote', (route) => route.fulfill({ json: { review, pr: PR } }));
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await confirmPilotPromotion(page);
 
   // The opened PR is surfaced with a link to GitHub.
@@ -65,7 +65,7 @@ test('a KA advisory finding renders its markdown (bold/code/list), not raw ** an
       rule_id: 'KA:Handbook CI/CD (geral)',
       severity: 'SUGGESTION',
       citation: 'Knowledge Assistant › Handbook CI/CD (geral)',
-      message: 'Sua promoção está **bem alinhada**. Catálogo `prod_recebiveis` correto.\n\n**Pontos:**\n1. **Benchmark**: mínimo 2\n2. **Grants**: SELECT em todas',
+      message: 'Sua promoção está **bem alinhada**. Catálogo `prod_vendas` correto.\n\n**Pontos:**\n1. **Benchmark**: mínimo 2\n2. **Grants**: SELECT em todas',
     }],
     gate: { conclusion: 'success', blocker_count: 0, summary: 'ok' },
     eval: { status: 'advisory', summary: 'x' },
@@ -73,7 +73,7 @@ test('a KA advisory finding renders its markdown (bold/code/list), not raw ** an
   };
   await page.route('**/api/promote', (route) => route.fulfill({ json: { review: kaReview, pr: PR } }));
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await confirmPilotPromotion(page);
 
   // Non-blocking guidance is intentionally collapsed; blockers remain the only always-open class.
@@ -81,12 +81,12 @@ test('a KA advisory finding renders its markdown (bold/code/list), not raw ** an
   const finding = page.locator('.finding').filter({ hasText: 'KA:Handbook CI/CD' });
   // Bold renders as <strong>, inline code as <code>, list items as <li> — NOT literal markdown.
   await expect(finding.locator('strong', { hasText: 'bem alinhada' })).toBeVisible();
-  await expect(finding.locator('code', { hasText: 'prod_recebiveis' })).toBeVisible();
+  await expect(finding.locator('code', { hasText: 'prod_vendas' })).toBeVisible();
   await expect(finding.locator('li', { hasText: 'Benchmark' })).toBeVisible();
   await expect(finding.locator('li')).toHaveCount(2);
   // The raw markdown markers must NOT appear as visible text.
   await expect(finding.getByText('**bem alinhada**')).toHaveCount(0);
-  await expect(finding.getByText('`prod_recebiveis`')).toHaveCount(0);
+  await expect(finding.getByText('`prod_vendas`')).toHaveCount(0);
 });
 
 test('reflects the live PR status (polled) as a badge in the PR banner', async ({ page }) => {
@@ -104,7 +104,7 @@ test('reflects the live PR status (polled) as a badge in the PR banner', async (
     }),
   );
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await confirmPilotPromotion(page);
 
   await expect(page.getByText('Rascunho pronto:')).toBeVisible();
@@ -121,7 +121,7 @@ test('shows the animated running pipeline while the promotion is in flight', asy
     await route.fulfill({ json: { review, pr: PR } });
   });
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await confirmPilotPromotion(page);
 
   await expect(page.getByText('Executando pipeline de promoção…')).toBeVisible();
@@ -153,7 +153,7 @@ test('renders a clean (success) review with no findings', async ({ page }) => {
     }),
   );
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await confirmPilotPromotion(page);
 
   await expect(page.getByText('Nenhum achado — espaço limpo.')).toBeVisible();
@@ -176,7 +176,7 @@ test('a finding without suggestion/citation omits those lines', async ({ page })
     }),
   );
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await confirmPilotPromotion(page);
 
   await expect(page.getByText('Referência fora do ambiente.')).toBeVisible();
@@ -188,7 +188,7 @@ test('shows an error state with retry when /api/promote fails', async ({ page })
     route.fulfill({ status: 502, json: { detail: 'engine error: request_promotion' } }),
   );
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await confirmPilotPromotion(page);
 
   await expect(page.getByText(/Não foi possível solicitar a promoção/)).toBeVisible();
@@ -209,20 +209,20 @@ test('a block eval state renders the panel with a failures-first question list +
         '🔴 O Genie re-executou as 4 perguntas de benchmark e acertou 2 (50%) — abaixo do limiar de 80%.',
       questions: [
         { question: 'Qual o volume cancelado?', status: 'incorrect' },
-        { question: 'Quais cedentes têm mais recebíveis?', status: 'needs_review' },
+        { question: 'Quais clientes têm mais vendas?', status: 'needs_review' },
         { question: 'Qual a participação por status?', status: 'correct' },
-        { question: 'Quais cedentes estão no RJ?', status: 'correct' },
+        { question: 'Quais clientes estão no RJ?', status: 'correct' },
       ],
     },
   };
   await page.route('**/api/whoami', (route) =>
     route.fulfill({
-      json: { email: 'malcoln@databricks.com', steward: 'pedro@databricks.com', dev_host: 'dev.cloud.databricks.com' },
+      json: { email: 'sample@example.com', steward: 'pedro@example.com', dev_host: 'dev.cloud.databricks.com' },
     }),
   );
   await page.route('**/api/promote', (route) => route.fulfill({ json: { review: evalReview, pr: PR } }));
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await confirmPilotPromotion(page);
 
   await page.getByText('Ver resultados do eval (4)').click();
@@ -233,7 +233,7 @@ test('a block eval state renders the panel with a failures-first question list +
   await expect(items).toHaveCount(4);
   await expect(items.nth(0)).toContainText('Qual o volume cancelado?');
   await expect(items.nth(0)).toHaveAttribute('data-status', 'incorrect');
-  await expect(items.nth(1)).toContainText('Quais cedentes têm mais recebíveis?');
+  await expect(items.nth(1)).toContainText('Quais clientes têm mais vendas?');
   await expect(items.nth(1)).toHaveAttribute('data-status', 'needs_review');
 
   await expect(page.getByRole('link', { name: /Abrir benchmarks no dev/ })).toHaveAttribute(
@@ -247,7 +247,7 @@ test('an advisory eval state renders only the explainer + summary, no question l
 }) => {
   await page.route('**/api/promote', (route) => route.fulfill({ json: { review, pr: PR } })); // eval: advisory, no `questions`
   await page.goto('/#/espacos');
-  await page.getByRole('button', { name: 'Preparar promoção: Recebíveis' }).click();
+  await page.getByRole('button', { name: 'Preparar promoção: Vendas' }).click();
   await confirmPilotPromotion(page);
 
   await page.getByText(/Ver resultados do eval/).click();

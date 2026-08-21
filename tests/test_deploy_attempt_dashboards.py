@@ -24,7 +24,7 @@ import resource_kind as rk  # noqa: E402
 
 AUDIENCE = {"principals": [{"principal": "users", "is_group": True}]}
 DASHBOARD = {
-    "datasets": [{"name": "ds", "queryLines": ["SELECT 1 FROM prod_recebiveis.diamond.f"]}],
+    "datasets": [{"name": "ds", "queryLines": ["SELECT 1 FROM prod_vendas.diamond.f"]}],
     "pages": [{"name": "p", "layout": [{"widget": {"name": "w", "queries": [
         {"query": {"datasetName": "ds"}}]}}]}],
 }
@@ -32,11 +32,11 @@ SPACE = {"data_sources": {"tables": []}}
 
 
 # The dashboard slug is `<area>/<name>` (the NESTED layout); a Genie slug stays flat.
-DASH_SLUG = "risco/volume_por_bandeira"
+DASH_SLUG = "risco/volume_por_categoria"
 
 
-def _build(tmp_path: Path, *, spaces=(("receivables", "Recebíveis"),),
-           dashboards=((DASH_SLUG, "Painel de Recebíveis"),)) -> Path:
+def _build(tmp_path: Path, *, spaces=(("sales", "Vendas"),),
+           dashboards=((DASH_SLUG, "Painel de Vendas"),)) -> Path:
     """A rendered build/ tree containing artifacts of both kinds, each in ITS OWN layout.
 
     Genie is FLAT (`build/genie/<slug>.serialized_space.json` + `<slug>.`-prefixed sidecars); a
@@ -133,11 +133,11 @@ def _operations(tmp_path: Path, *, permissions=None, tags=None, allow_destructiv
         # `get_space`/`get` are needed because resolution PROBES a unique match before accepting it:
         # after a recreate the listing can serve a deleted id, and handing that tombstone to the ACL
         # and tag stages is what broke deploy run 30573544213.
-        genie=NS(list_spaces=lambda: NS(spaces=[NS(space_id="space-1", title="Recebíveis")]),
-                 get_space=lambda sid, **k: NS(space_id=sid, title="Recebíveis")),
-        lakeview=NS(list=lambda: [NS(dashboard_id="dash-1", display_name="Painel de Recebíveis",
+        genie=NS(list_spaces=lambda: NS(spaces=[NS(space_id="space-1", title="Vendas")]),
+                 get_space=lambda sid, **k: NS(space_id=sid, title="Vendas")),
+        lakeview=NS(list=lambda: [NS(dashboard_id="dash-1", display_name="Painel de Vendas",
                                      lifecycle_state="ACTIVE")],
-                    get=lambda did: NS(dashboard_id=did, display_name="Painel de Recebíveis")),
+                    get=lambda did: NS(dashboard_id=did, display_name="Painel de Vendas")),
     )
     ops = deploy_attempt.ProductionOperations(
         tmp_path, "wh-1", client=client, certification_readback_retry_seconds=0,
@@ -152,7 +152,7 @@ def _operations(tmp_path: Path, *, permissions=None, tags=None, allow_destructiv
 def test_artifacts_are_discovered_for_both_kinds(tmp_path):
     ops, _p, _t = _operations(_build(tmp_path))
     found = {(kind.kind, slug) for kind, slug, _r, _ti, _a in ops._all_artifacts()}
-    assert found == {("genie_space", "receivables"), ("dashboard", DASH_SLUG)}
+    assert found == {("genie_space", "sales"), ("dashboard", DASH_SLUG)}
 
 
 def test_a_dashboard_only_promotion_is_valid(tmp_path):
@@ -227,8 +227,8 @@ def test_a_slug_shared_across_kinds_is_refused(tmp_path):
     """
     # A PINNED friendly slug carries no `<area>/<name>` shape, so a Genie slug and a dashboard slug
     # can collide by configuration — that is the case this must refuse.
-    repo = _build(tmp_path, spaces=(("recebiveis", "Espaço"),),
-                  dashboards=(("recebiveis", "Painel"),))
+    repo = _build(tmp_path, spaces=(("vendas", "Espaço"),),
+                  dashboards=(("vendas", "Painel"),))
     ops, _p, _t = _operations(repo)
     try:
         ops._all_artifacts()
@@ -255,14 +255,14 @@ def test_a_dashboard_without_a_title_sidecar_fails(tmp_path):
 
 def test_resolve_space_resolves_both_kinds_by_title(tmp_path):
     ops, _p, _t = _operations(_build(tmp_path))
-    assert ops.resolve_space() == {"receivables": "space-1", DASH_SLUG: "dash-1"}
+    assert ops.resolve_space() == {"sales": "space-1", DASH_SLUG: "dash-1"}
 
 
 def test_app_manage_uses_each_kind_permissions_object_type(tmp_path):
     """`genie` vs `dashboards` — the plural is required for dashboards; the singular is rejected by
     the API, so a regression here is invisible offline and fatal in production."""
     ops, permissions, _t = _operations(_build(tmp_path))
-    ops.assert_app_manage({"receivables": "space-1", DASH_SLUG: "dash-1"})
+    ops.assert_app_manage({"sales": "space-1", DASH_SLUG: "dash-1"})
     assert set(permissions.updates) == {("genie", "space-1"), ("dashboards", "dash-1")}
 
 
@@ -270,7 +270,7 @@ def test_reconcile_audience_derives_the_level_of_each_kind(tmp_path):
     """A Space audience derives CAN_RUN; a dashboard audience derives CAN_READ — the least level that
     lets a business user open a published dashboard."""
     ops, permissions, _t = _operations(_build(tmp_path))
-    ops.reconcile_audience({"receivables": "space-1", DASH_SLUG: "dash-1"})
+    ops.reconcile_audience({"sales": "space-1", DASH_SLUG: "dash-1"})
     by_object = {(obj, rid): levels for obj, rid, levels in permissions.sets}
     assert "CAN_RUN" in by_object[("genie", "space-1")]
     assert "CAN_READ" in by_object[("dashboards", "dash-1")]
@@ -278,7 +278,7 @@ def test_reconcile_audience_derives_the_level_of_each_kind(tmp_path):
 
 def test_verify_live_state_reads_back_through_each_kind_object_type(tmp_path):
     ops, permissions, _t = _operations(_build(tmp_path))
-    ops.verify_live_state({"receivables": "space-1", DASH_SLUG: "dash-1"})
+    ops.verify_live_state({"sales": "space-1", DASH_SLUG: "dash-1"})
     assert ("dashboards", "dash-1") in permissions.gets
     assert ("genie", "space-1") in permissions.gets
 
@@ -293,10 +293,10 @@ def test_a_genie_readback_of_can_read_still_fails(tmp_path):
     both_can_read = _Permissions(level_by_object={"genie": "CAN_READ", "dashboards": "CAN_READ"})
     ops, _p, _t = _operations(_build(tmp_path), permissions=both_can_read)
     try:
-        ops.verify_live_state({"receivables": "space-1", DASH_SLUG: "dash-1"})
+        ops.verify_live_state({"sales": "space-1", DASH_SLUG: "dash-1"})
     except RuntimeError as e:
         assert "audience readback failed" in str(e)
-        assert "receivables" in str(e), "the GENIE slug must be the one that fails"
+        assert "sales" in str(e), "the GENIE slug must be the one that fails"
     else:
         raise AssertionError("a Genie principal holding only CAN_READ must fail the readback")
 
@@ -317,7 +317,7 @@ def test_verify_live_state_fails_when_the_audience_is_absent(tmp_path):
            all_permissions=[NS(permission_level="CAN_MANAGE", inherited=False)])])
     ops, _p, _t = _operations(_build(tmp_path), permissions=permissions)
     try:
-        ops.verify_live_state({"receivables": "space-1", DASH_SLUG: "dash-1"})
+        ops.verify_live_state({"sales": "space-1", DASH_SLUG: "dash-1"})
     except RuntimeError as e:
         assert "audience readback failed" in str(e)
     else:
@@ -327,7 +327,7 @@ def test_verify_live_state_fails_when_the_audience_is_absent(tmp_path):
 def test_certification_uses_each_kind_tag_entity_type(tmp_path):
     """`geniespaces` vs `dashboards` — the other spellings are rejected outright by the tag API."""
     ops, _p, tags = _operations(_build(tmp_path))
-    ops.certify_space({"receivables": "space-1", DASH_SLUG: "dash-1"})
+    ops.certify_space({"sales": "space-1", DASH_SLUG: "dash-1"})
 
     assert tags.store[("geniespaces", "space-1", "system.certification_status")] == "certified"
     assert tags.store[("dashboards", "dash-1", "system.certification_status")] == "certified"
@@ -367,7 +367,7 @@ def test_previous_audience_is_read_from_the_right_source_dir(tmp_path):
     spec = ops._previous(DASH_SLUG, rk.DASHBOARD_KIND)
     assert spec is not None and spec.names() == ("antigo",)
     # And a Genie slug still reads from src/genie (absent here -> None, not a crash).
-    assert ops._previous("receivables", rk.GENIE_SPACE_KIND) is None
+    assert ops._previous("sales", rk.GENIE_SPACE_KIND) is None
 
 
 def test_stage_names_are_unchanged_by_adding_a_resource_kind():
